@@ -1,0 +1,173 @@
+import {
+  keepPreviousData,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { toast } from "@/hooks/use-toast";
+import { ALL_ROLES } from "@/constants/roles";
+import {
+  getPermissionAuditLogs,
+  getRolePermissions,
+  updateRolePermissions,
+  updateUserRole,
+} from "@/services/roleService";
+import { MY_PERMISSIONS_QUERY_KEY } from "@/hooks/usePermission";
+
+const ROLE_PERMISSIONS_KEY = "role-permissions";
+const AUDIT_LOGS_KEY = "permission-audit-logs";
+
+// The one permission the database never lets anyone toggle, whatever
+// `is_configurable` says, so it can't be used to lock every admin out.
+export const PROTECTED_PERMISSION_KEY = "configuration.manage_permissions";
+
+export const isPermissionLocked = (permission) =>
+  !permission.is_configurable || permission.key === PROTECTED_PERMISSION_KEY;
+
+/**
+ * Loads every role's permissions and merges them into one matrix:
+ * modules → permissions → `byRole` enabled flags.
+ */
+export const useRolePermissionsMatrix = () => {
+  const results = useQueries({
+    queries: ALL_ROLES.map((role) => ({
+      queryKey: [ROLE_PERMISSIONS_KEY, role],
+      queryFn: () => getRolePermissions(role),
+    })),
+  });
+
+  const isLoading = results.some((result) => result.isLoading);
+  const error = results.find((result) => result.error)?.error ?? null;
+
+  // 25 permissions x 4 roles: cheap enough to rebuild every render.
+  const buildModules = () => {
+    if (isLoading || error) return [];
+
+    const byKey = new Map();
+
+    results.forEach((result, index) => {
+      const role = ALL_ROLES[index];
+
+      (result.data ?? []).forEach((row) => {
+        if (!byKey.has(row.permission_key)) {
+          byKey.set(row.permission_key, {
+            key: row.permission_key,
+            module: row.module,
+            name: row.name,
+            description: row.description,
+            is_configurable: row.is_configurable,
+            byRole: {},
+          });
+        }
+        byKey.get(row.permission_key).byRole[role] = row.is_enabled;
+      });
+    });
+
+    const grouped = new Map();
+    byKey.forEach((permission) => {
+      if (!grouped.has(permission.module)) grouped.set(permission.module, []);
+      grouped.get(permission.module).push(permission);
+    });
+
+    return [...grouped.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([module, permissions]) => ({
+        module,
+        permissions: permissions.sort((a, b) => a.key.localeCompare(b.key)),
+      }));
+  };
+
+  return { modules: buildModules(), isLoading, error };
+};
+
+/**
+ * Saves a draft of `{ [role]: { [permissionKey]: boolean } }`.
+ *
+ * Each role is a separate `update_role_permissions` call, so each role
+ * commits on its own; they run one after another and stop at the first
+ * failure, and the error names which roles were already saved.
+ */
+export const useSaveRolePermissions = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (draft) => {
+      const saved = [];
+      let changed = 0;
+
+      for (const [role, changes] of Object.entries(draft)) {
+        if (Object.keys(changes).length === 0) continue;
+
+        try {
+          changed += await updateRolePermissions({ role, changes });
+          saved.push(role);
+        } catch (error) {
+          const prefix = saved.length
+            ? `Saved ${saved.join(", ")}, but ${role} failed: `
+            : `${role} failed: `;
+          throw new Error(`${prefix}${error.message}`);
+        }
+      }
+
+      return { changed, roles: saved };
+    },
+    onSuccess: ({ changed }) => {
+      toast({
+        title: "Permissions saved",
+        description:
+          changed === 1
+            ? "1 permission was updated."
+            : `${changed} permissions were updated.`,
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error saving permissions",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: [ROLE_PERMISSIONS_KEY] });
+      queryClient.invalidateQueries({ queryKey: [AUDIT_LOGS_KEY] });
+      queryClient.invalidateQueries({ queryKey: MY_PERMISSIONS_QUERY_KEY });
+    },
+  });
+};
+
+/** One page (zero-based) of the permission change history. */
+export const usePermissionAuditLogs = ({ page, pageSize }) =>
+  useQuery({
+    queryKey: [AUDIT_LOGS_KEY, page, pageSize],
+    queryFn: () => getPermissionAuditLogs({ page, pageSize }),
+    placeholderData: keepPreviousData,
+  });
+
+/** Changes one user's role through `update_user_role`. */
+export const useUpdateUserRole = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: updateUserRole,
+    onSuccess: (changed) => {
+      toast(
+        changed
+          ? { title: "Role updated", description: "The user's role was changed." }
+          : { title: "No change", description: "The user already has that role." }
+      );
+    },
+    onError: (error) => {
+      toast({
+        title: "Error updating role",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["users-list"] });
+      queryClient.invalidateQueries({ queryKey: ["user"] });
+      queryClient.invalidateQueries({ queryKey: MY_PERMISSIONS_QUERY_KEY });
+    },
+  });
+};

@@ -61,6 +61,12 @@ const COMMON_LINKS = {
     icon: "mingcute:inventory-line",
     selectedIcon: "mingcute:inventory-fill",
   },
+  configuration: {
+    label: "Configuration",
+    link: "/configuration",
+    icon: "mingcute:settings-3-line",
+    selectedIcon: "mingcute:settings-3-fill",
+  },
 };
 
 export const SIDEBAR_LINKS = Object.freeze({
@@ -95,5 +101,6 @@ export const SIDEBAR_LINKS = Object.freeze({
     COMMON_LINKS.poll,
     COMMON_LINKS.lyrics,
     COMMON_LINKS.requests,
+    COMMON_LINKS.configuration,
   ],
 });

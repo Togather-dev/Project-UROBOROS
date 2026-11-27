@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Dashboard from "@/pages/Dashboard";
 import Schedule from "@/pages/Schedule";
 import Requests from "@/pages/Requests";
+import ConfigurationCenter from "@/pages/ConfigurationCenter";
 import Ministries from "@/pages/Ministries";
 import Home from "@/pages/Home";
 import MainLayout from "@/layouts/main-layout";
@@ -69,6 +70,7 @@ const App = () => {
           {/* Only admin can access the routes below */}
           <Route element={<RequireRole roles={[ROLES.ADMIN]} />}>
             <Route path="/requests" element={<Requests />} />
+            <Route path="/configuration" element={<ConfigurationCenter />} />
             <Route path="/feedback" element={<Feedback />} />
             <Route path="/lyrics" element={<Lyrics />} />
             <Route path="/lyrics/add-song" element={<AddSong />} />
