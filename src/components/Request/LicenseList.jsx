@@ -88,27 +88,17 @@ const LicenseList = ({ status }) => {
         {allLicenses.length > 0 ? (
           allLicenses.map((license, index) => {
             let statusLabel, statusClass;
-            if (
-              !license?.is_token_used &&
-              !license?.users?.is_license_verified
-            ) {
+            // Pending until the token is used; after that, is_active
+            // (an admin can deactivate a used license).
+            if (!license?.is_token_used) {
               statusLabel = "Pending";
               statusClass = "bg-orange-100 text-orange-800";
-            } else if (
-              license?.is_token_used &&
-              license?.users?.is_license_verified
-            ) {
+            } else if (license?.is_active) {
               statusLabel = "Active";
               statusClass = "bg-green-100 text-green-800";
-            } else if (
-              license?.is_token_used &&
-              !license?.users?.is_license_verified
-            ) {
+            } else {
               statusLabel = "Inactive";
               statusClass = "bg-red-100 text-red-800";
-            } else {
-              statusLabel = "Unknown";
-              statusClass = "bg-gray-100 text-gray-800";
             }
 
             return (

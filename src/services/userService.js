@@ -58,18 +58,22 @@ const getAllUsers = async () => {
   }
 };
 
+/**
+ * Licenses by status, newest first. The status comes from the license row:
+ * pending = token not used yet; active / inactive = token used, and
+ * `is_active` is true / false (an admin can deactivate a used license).
+ */
 const getAllUserLicenses = async ({ status, page = 1, pageSize = 10 }) => {
   try {
-    const is_token_used =
-      status === "active" || status === "inactive" ? true : false;
-    const is_license_verified = status === "active" ? true : false;
+    const eq =
+      status === "pending"
+        ? [{ column: "is_token_used", value: false }]
+        : [
+            { column: "is_token_used", value: true },
+            { column: "is_active", value: status === "active" },
+          ];
 
-    const filters = {
-      eq: [
-        { column: "users.is_license_verified", value: is_license_verified },
-        { column: "is_token_used", value: is_token_used },
-      ],
-    };
+    const filters = { eq };
 
     const data = await paginate({
       key: "licenses",
@@ -77,7 +81,7 @@ const getAllUserLicenses = async ({ status, page = 1, pageSize = 10 }) => {
       pageSize,
       filters,
       select:
-        "id, license_code, is_token_used, users!inner(id, first_name, last_name, email, is_license_verified)",
+        "id, license_code, is_token_used, is_active, users!inner(id, first_name, last_name, email)",
       order: [{ column: "created_at", ascending: false }],
     });
 
@@ -143,45 +147,21 @@ const resendLicense = async (licenseId) => {
   }
 };
 
+/** Marks a used license inactive. */
 const deactivateLicense = async (licenseId) => {
-  try {
-    // First, get the license to find the associated user_id
-    const { data: license, error: licenseError } = await supabase
-      .from("licenses")
-      .select("id, user_id")
-      .eq("id", licenseId)
-      .single();
+  const { data: license, error } = await supabase
+    .from("licenses")
+    .update({ is_active: false })
+    .eq("id", licenseId)
+    .select()
+    .single();
 
-    if (licenseError) {
-      throw new Error(`Error finding license: ${licenseError.message}`);
-    }
-
-    if (!license || !license.user_id) {
-      throw new Error("License not found or has no associated user");
-    }
-
-    // Then update the user's verification status
-    const { data: updatedUser, error: updateError } = await supabase
-      .from("users")
-      .update({ is_license_verified: false })
-      .eq("id", license.user_id)
-      .select()
-      .single();
-
-    if (updateError) {
-      throw new Error(
-        `Error updating user verification status: ${updateError.message}`
-      );
-    }
-
-    return {
-      license,
-      user: updatedUser,
-    };
-  } catch (error) {
-    console.error("Deactivate license error:", error);
-    throw error;
+  if (error) {
+    console.error("Deactivate license error:", error.message);
+    throw new Error(`Error deactivating license: ${error.message}`);
   }
+
+  return license;
 };
 
 const removeLicense = async (licenseId) => {
@@ -212,177 +192,52 @@ const totalLicenses = async () => {
 };
 
 const activeLicenses = async () => {
-  try {
-    const { count, error } = await supabase
-      .from("licenses")
-      .select("*, users!inner(is_license_verified)", {
-        count: "exact",
-        head: true,
-      })
-      .eq("is_token_used", true)
-      .eq("users.is_license_verified", true);
+  const { count, error } = await supabase
+    .from("licenses")
+    .select("id", { count: "exact", head: true })
+    .eq("is_token_used", true)
+    .eq("is_active", true);
 
-    if (error) {
-      console.error("Error fetching active licenses:", error.message);
-      throw error;
-    }
-
-    return count || 0;
-  } catch (err) {
-    console.error("Exception in activeLicenses:", err);
-    throw err;
+  if (error) {
+    console.error("Error fetching active licenses:", error.message);
+    throw error;
   }
+
+  return count || 0;
 };
 
 const inactiveLicenses = async () => {
-  try {
-    const { count, error } = await supabase
-      .from("licenses")
-      .select("*, users!inner(is_license_verified)", {
-        count: "exact",
-        head: true,
-      })
-      .eq("is_token_used", true)
-      .eq("users.is_license_verified", false);
+  const { count, error } = await supabase
+    .from("licenses")
+    .select("id", { count: "exact", head: true })
+    .eq("is_token_used", true)
+    .eq("is_active", false);
 
-    if (error) {
-      console.error("Error fetching active licenses:", error.message);
-      throw error;
-    }
-
-    return count || 0;
-  } catch (err) {
-    console.error("Exception in activeLicenses:", err);
-    throw err;
-  }
-};
-
-const getUsers = async ({ page, pageSize, roles }) => {
-  try {
-    const filters = {
-      in: {
-        column: "role",
-        value: roles,
-      },
-    };
-
-    const data = await paginate({
-      key: "users",
-      page,
-      pageSize,
-      filters, // Apply filters to the pagination function
-      order: [{ column: "created_at", ascending: false }],
-    });
-
-    return data;
-  } catch (error) {
-    console.error("Error fetching users", error.message);
+  if (error) {
+    console.error("Error fetching inactive licenses:", error.message);
     throw error;
   }
+
+  return count || 0;
 };
 
+/** Marks a license active again, updating its code when a new one is given. */
 const activateLicense = async ({ licenseId, licenseCode }) => {
-  try {
-    // Get the license to find the associated user_id
-    const { data: license, error: licenseError } = await supabase
-      .from("licenses")
-      .select("id, user_id")
-      .eq("id", licenseId)
-      .single();
+  const code = licenseCode?.trim();
 
-    if (licenseError) {
-      throw new Error(`Error finding license: ${licenseError.message}`);
-    }
+  const { data: license, error } = await supabase
+    .from("licenses")
+    .update({ is_active: true, ...(code ? { license_code: code } : {}) })
+    .eq("id", licenseId)
+    .select()
+    .single();
 
-    if (!license || !license.user_id) {
-      throw new Error("License not found or has no associated user");
-    }
-
-    // Prepare update data for the license
-    const licenseUpdateData = {
-      // Only include license_code in update if it's provided and different
-      ...(licenseCode && licenseCode !== license.license_code
-        ? { license_code: licenseCode }
-        : {}),
-    };
-
-    // Update the license code if needed
-    if (Object.keys(licenseUpdateData).length > 0) {
-      const { error: updateLicenseError } = await supabase
-        .from("licenses")
-        .update(licenseUpdateData)
-        .eq("id", licenseId);
-
-      if (updateLicenseError) {
-        throw new Error(
-          `Error updating license: ${updateLicenseError.message}`
-        );
-      }
-    }
-
-    // Update the user's verification status
-    const { data: updatedUser, error: updateError } = await supabase
-      .from("users")
-      .update({ is_license_verified: true })
-      .eq("id", license.user_id)
-      .select()
-      .single();
-
-    if (updateError) {
-      throw new Error(
-        `Error updating user verification status: ${updateError.message}`
-      );
-    }
-
-    return {
-      license: {
-        ...license,
-        ...(licenseCode ? { license_code: licenseCode } : {}),
-      },
-      user: updatedUser,
-    };
-  } catch (error) {
-    console.error("Activate license error:", error);
-    throw error;
+  if (error) {
+    console.error("Activate license error:", error.message);
+    throw new Error(`Error activating license: ${error.message}`);
   }
-};
 
-/**
- *
- * @param {Object} payload
- */
-const updateUser = async (id, payload) => {
-  try {
-    const { data: user, error } = await supabase
-      .from("users")
-      .update(payload)
-      .eq("id", id)
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    const { first_name, last_name, mobile_number, role } = payload;
-    await updateProfileFields(id, {
-      first_name,
-      last_name,
-      mobile_number,
-      role,
-    });
-
-    // Keep the user's own parent record in their family in step
-    const { error: parentError } = await supabase
-      .from("parents")
-      .update({ first_name, last_name, mobile_number })
-      .eq("parishioner_id", id);
-
-    if (parentError) throw parentError;
-
-    return user;
-  } catch (error) {
-    console.error("Error updating user", error.message);
-    throw error;
-  }
+  return license;
 };
 
 const removeUser = async (id) => {
@@ -655,8 +510,6 @@ const logoutService = async () => {
 export {
   getUser,
   getUsersByRole,
-  getUsers,
-  updateUser,
   removeUser,
   updatePassword,
   activateUser,
