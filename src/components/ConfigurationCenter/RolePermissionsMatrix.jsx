@@ -24,6 +24,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import Loading from "@/components/Loading";
 import { cn } from "@/lib/utils";
@@ -136,12 +137,13 @@ const RolePermissionsMatrix = ({ footer = null }) => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {modules.map(({ module, permissions }) => [
+            {modules.map(({ module, permissions }, moduleIndex) => [
               <TableRow key={`module-${module}`} className="hover:bg-transparent">
                 <TableCell
                   colSpan={ALL_ROLES.length + 1}
                   className="pb-1 pt-5 text-sm font-bold text-accent"
                 >
+                  {moduleIndex > 0 && <Separator className="mb-4" />}
                   {formatLabel(module)}
                 </TableCell>
               </TableRow>,

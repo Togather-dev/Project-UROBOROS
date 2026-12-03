@@ -41,6 +41,32 @@ export const useUserDirectory = (role) =>
 // `is_configurable` says, so it can't be used to lock every admin out.
 export const PROTECTED_PERMISSION_KEY = "configuration.manage_permissions";
 
+// Display order of permissions within their module; the same order as the
+// mobile app's Configuration screen. Keys not listed here follow the listed
+// ones in their module, alphabetically.
+const PERMISSION_ORDER = [
+  "administration.view_families",
+  "administration.manage_feedback",
+  "configuration.manage_roles",
+  "configuration.manage_permissions",
+  "announcements.create",
+  "announcements.moderate_comments",
+  "announcements.delete",
+  "announcements.update",
+];
+
+const permissionRank = (key) => {
+  const index = PERMISSION_ORDER.indexOf(key);
+  return index === -1 ? PERMISSION_ORDER.length : index;
+};
+
+/** Sorts one module's permissions into display order (returns a new array). */
+export const sortPermissions = (permissions) =>
+  [...permissions].sort(
+    (a, b) =>
+      permissionRank(a.key) - permissionRank(b.key) || a.key.localeCompare(b.key)
+  );
+
 export const isPermissionLocked = (permission) =>
   !permission.is_configurable || permission.key === PROTECTED_PERMISSION_KEY;
 
@@ -93,7 +119,7 @@ export const useRolePermissionsMatrix = () => {
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([module, permissions]) => ({
         module,
-        permissions: permissions.sort((a, b) => a.key.localeCompare(b.key)),
+        permissions: sortPermissions(permissions),
       }));
   };
 
