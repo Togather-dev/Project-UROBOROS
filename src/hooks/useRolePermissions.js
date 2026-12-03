@@ -1,5 +1,6 @@
 import {
   keepPreviousData,
+  useInfiniteQuery,
   useMutation,
   useQueries,
   useQuery,
@@ -10,13 +11,31 @@ import { ALL_ROLES } from "@/constants/roles";
 import {
   getPermissionAuditLogs,
   getRolePermissions,
+  getUserDirectory,
   updateRolePermissions,
   updateUserRole,
+  USER_DIRECTORY_PAGE_SIZE,
 } from "@/services/roleService";
 import { MY_PERMISSIONS_QUERY_KEY } from "@/hooks/usePermission";
 
 const ROLE_PERMISSIONS_KEY = "role-permissions";
 const AUDIT_LOGS_KEY = "permission-audit-logs";
+const USER_DIRECTORY_KEY = "user-directory";
+
+/**
+ * The users with one role, a page of 20 at a time (zero-based pages). There's
+ * another page while fewer rows than the server-reported total are loaded.
+ */
+export const useUserDirectory = (role) =>
+  useInfiniteQuery({
+    queryKey: [USER_DIRECTORY_KEY, role],
+    queryFn: ({ pageParam }) => getUserDirectory({ role, page: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) =>
+      allPages.length * USER_DIRECTORY_PAGE_SIZE < lastPage.total
+        ? allPages.length
+        : undefined,
+  });
 
 // The one permission the database never lets anyone toggle, whatever
 // `is_configurable` says, so it can't be used to lock every admin out.
@@ -165,7 +184,7 @@ export const useUpdateUserRole = () => {
       });
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["users-list"] });
+      queryClient.invalidateQueries({ queryKey: [USER_DIRECTORY_KEY] });
       queryClient.invalidateQueries({ queryKey: ["user"] });
       queryClient.invalidateQueries({ queryKey: MY_PERMISSIONS_QUERY_KEY });
     },

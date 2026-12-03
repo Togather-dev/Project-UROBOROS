@@ -30,8 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import Loading from "@/components/Loading";
 import useInterObserver from "@/hooks/useInterObserver";
-import useManageUsers from "@/hooks/Request/useManageUser";
-import { useUpdateUserRole } from "@/hooks/useRolePermissions";
+import { useUpdateUserRole, useUserDirectory } from "@/hooks/useRolePermissions";
 import { useUser } from "@/context/useUser";
 import { ALL_ROLES, ROLES } from "@/constants/roles";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -41,9 +40,7 @@ import { cn, getInitial } from "@/lib/utils";
 const capitalise = (value) => value.charAt(0).toUpperCase() + value.slice(1);
 
 const fullName = (user) =>
-  `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() ||
-  user.email ||
-  "this user";
+  `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim() || "this user";
 
 const UserRoleManager = () => {
   const { userData } = useUser();
@@ -51,7 +48,8 @@ const UserRoleManager = () => {
   // { user, newRole } while the confirmation dialog is open
   const [pending, setPending] = useState(null);
 
-  const { usersQuery } = useManageUsers({ role: roleFilter });
+  // Through `get_user_directory`, so roles granted "Manage user roles" can list
+  // users too (`users` RLS is admin-only). No email: the RPC doesn't return it.
   const {
     data,
     error,
@@ -59,12 +57,12 @@ const UserRoleManager = () => {
     isFetchingNextPage,
     fetchNextPage,
     hasNextPage,
-  } = usersQuery;
+  } = useUserDirectory(roleFilter);
   const { ref } = useInterObserver(fetchNextPage);
 
   const updateRoleMutation = useUpdateUserRole();
 
-  const users = data?.pages?.flatMap((page) => page?.items ?? []) ?? [];
+  const users = data?.pages?.flatMap((page) => page?.users ?? []) ?? [];
   const isSelf = pending?.user.id === userData?.id;
 
   const confirmChange = () => {
@@ -102,11 +100,10 @@ const UserRoleManager = () => {
 
       {!isLoading && !error && (
         <div className="no-scrollbar overflow-x-auto">
-          <Table className="min-w-[640px]">
+          <Table className="min-w-[480px]">
             <TableHeader className="bg-primary">
               <TableRow>
                 <TableHead className="rounded-l-lg">Name</TableHead>
-                <TableHead>Email</TableHead>
                 <TableHead className="w-48 rounded-r-lg">Role</TableHead>
               </TableRow>
             </TableHeader>
@@ -114,7 +111,7 @@ const UserRoleManager = () => {
               {users.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={3}
+                    colSpan={2}
                     className="py-8 text-center text-gray-500"
                   >
                     No users with this role.
@@ -136,7 +133,6 @@ const UserRoleManager = () => {
                       </span>
                     )}
                   </TableCell>
-                  <TableCell>{user.email}</TableCell>
                   <TableCell className="rounded-r-lg">
                     <Select
                       value={user.role}
@@ -166,7 +162,7 @@ const UserRoleManager = () => {
               ))}
               {hasNextPage && (
                 <TableRow ref={ref}>
-                  <TableCell colSpan={3}>
+                  <TableCell colSpan={2}>
                     {isFetchingNextPage && (
                       <Skeleton className="h-10 w-full rounded-xl" />
                     )}
@@ -211,11 +207,6 @@ const UserRoleManager = () => {
                       </span>
                     )}
                   </p>
-                  {pending.user.email && (
-                    <p className="truncate text-xs text-accent/60">
-                      {pending.user.email}
-                    </p>
-                  )}
                 </div>
               </div>
 

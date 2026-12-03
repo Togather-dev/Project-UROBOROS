@@ -99,10 +99,38 @@ const updateUserRole = async ({ userId, role }) => {
   return data === true;
 };
 
+/** Rows per page. Must match the page size hard-coded in `get_user_directory`. */
+const USER_DIRECTORY_PAGE_SIZE = 20;
+
+/**
+ * One page of the user directory for one role, alphabetical by name. The RPC
+ * checks `configuration.manage_roles` and the data scope, so anyone allowed to
+ * change roles can list users even though `users` RLS is admin-only. Same RPC
+ * as the mobile app's Users screen.
+ * @param {{role: string, page: number, search?: string}} params - `page` is zero-based.
+ * @returns {Promise<{users: Array<{id: string, first_name: string, last_name: string, profile_picture_url: string|null, role: string, consent_status: string|null}>, total: number}>}
+ */
+const getUserDirectory = async ({ role, page = 0, search }) => {
+  const term = search?.trim();
+  const { data, error } = await supabase.rpc("get_user_directory", {
+    p_role: role,
+    p_page: page,
+    ...(term ? { p_search: term } : {}),
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data ?? { users: [], total: 0 };
+};
+
 export {
   getRolePermissions,
   updateRolePermissions,
   getPermissionAuditLogs,
   getMyPermissions,
   updateUserRole,
+  getUserDirectory,
+  USER_DIRECTORY_PAGE_SIZE,
 };
