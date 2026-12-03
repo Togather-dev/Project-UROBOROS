@@ -1,4 +1,3 @@
-import { paginate } from "@/lib/utils";
 import { supabase } from "./supabaseClient";
 import { updateProfileFields } from "./profileService";
 
@@ -398,49 +397,28 @@ export const deleteChild = async (childId) => {
   return data; // Return the deleted data if successful
 };
 
+/**
+ * The family directory: one page of families with their parents and children.
+ * Uses `get_family_members`, the same RPC as the mobile app's Families screen.
+ * It requires `administration.view_families`, covers the caller's data scope,
+ * and searches member names on the server (a matching child still returns the
+ * whole family).
+ * @param {{page: number, pageSize: number, search?: string}} params - `page` is 1-based.
+ * @returns {Promise<{data: Array<{family_id: string, member_count: number, members: Array<{id: string, type: "Parent"|"Child", first_name: string, last_name: string, mobile_number: string|null}>}>, has_next_page: boolean, page: number}>}
+ */
 export const fetchFamilies = async ({ page, pageSize, search }) => {
-  const select = `
-    id,
-    users(id, first_name, last_name, mobile_number),
-    parents(id, first_name, last_name, mobile_number, parishioner_id),
-    children(id, first_name, last_name)
-  `;
-
-  // Base filter to exclude null user_id AND apply search
-  const filters = {
-    not: { column: "user_id", operator: "is", value: null },
-  };
-
-  // Add search filter using the JOINED users table
-  if (search) {
-    const { data: users, error: usersError } = await supabase
-      .from("users")
-      .select("id")
-      .or(`first_name.ilike.%${search}%,last_name.ilike.%${search}%`);
-
-    if (usersError) {
-      console.error("Error fetching users:", usersError.message);
-      return null;
-    }
-
-    if (!users || users.length === 0) {
-      return [];
-    }
-
-    const userIds = users.map((user) => user.id);
-
-    filters.in = { column: "user_id", value: userIds };
-  }
-
-  const paginatedData = await paginate({
-    key: "family_group",
-    page,
-    pageSize,
-    select,
-    filters,
+  const term = search?.trim();
+  const { data, error } = await supabase.rpc("get_family_members", {
+    p_page: page,
+    p_page_size: pageSize,
+    ...(term ? { p_search: term } : {}),
   });
 
-  return paginatedData;
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
 };
 
 export const inviteFamilyMember = async (data, inviterId, inviterEmail) => {
