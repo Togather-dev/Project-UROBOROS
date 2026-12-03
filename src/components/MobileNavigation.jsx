@@ -1,15 +1,12 @@
-import { SIDEBAR_LINKS } from "@/constants/sidebarLinks";
-import { useUser } from "@/context/useUser";
+import useSidebarLinks from "@/hooks/useSidebarLinks";
 import { cn } from "@/lib/utils";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
 const MobileNavigation = () => {
-  const { userData } = useUser();
+  const links = useSidebarLinks();
   const [navOpen, setNavOpen] = useState(false);
-
-  const role = userData?.role;
 
   const toggleNav = () => {
     setNavOpen(!navOpen);
@@ -30,7 +27,7 @@ const MobileNavigation = () => {
           }
         )}
       >
-        {SIDEBAR_LINKS[role]?.map((link, index) => (
+        {links.map((link, index) => (
           <Link
             key={link.label}
             to={link.link}

@@ -1,7 +1,11 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
 import Dashboard from "@/pages/Dashboard";
 import Schedule from "@/pages/Schedule";
-import Requests from "@/pages/Requests";
 import ConfigurationCenter from "@/pages/ConfigurationCenter";
 import Ministries from "@/pages/Ministries";
 import Home from "@/pages/Home";
@@ -69,8 +73,6 @@ const App = () => {
           {/* ========================================================= */}
           {/* Only admin can access the routes below */}
           <Route element={<RequireRole roles={[ROLES.ADMIN]} />}>
-            <Route path="/requests" element={<Requests />} />
-            <Route path="/configuration" element={<ConfigurationCenter />} />
             <Route path="/feedback" element={<Feedback />} />
             <Route path="/lyrics" element={<Lyrics />} />
             <Route path="/lyrics/add-song" element={<AddSong />} />
@@ -98,6 +100,14 @@ const App = () => {
             <Route path="/family" element={<Family />} />
             <Route path="/consultation" element={<Consultation />} />
             <Route path="/poll-list" element={<PollList />} />
+            {/* Open to every role: each tab checks its own permission key,
+                and the page shows "no access" when none apply. */}
+            <Route path="/configuration" element={<ConfigurationCenter />} />
+            {/* Requests was folded into Configuration. */}
+            <Route
+              path="/requests"
+              element={<Navigate to="/configuration" replace />}
+            />
             <Route
               path="/ministries/saint-laurence-confirmation-form-2025-2026"
               element={<ConfirmationForm />}

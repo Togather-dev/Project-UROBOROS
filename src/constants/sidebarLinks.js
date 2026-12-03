@@ -55,12 +55,6 @@ const COMMON_LINKS = {
     icon: "mingcute:music-line",
     selectedIcon: "mingcute:music-fill",
   },
-  requests: {
-    label: "Requests",
-    link: "/requests",
-    icon: "mingcute:inventory-line",
-    selectedIcon: "mingcute:inventory-fill",
-  },
   configuration: {
     label: "Configuration",
     link: "/configuration",
@@ -68,6 +62,19 @@ const COMMON_LINKS = {
     selectedIcon: "mingcute:settings-3-fill",
   },
 };
+
+/**
+ * Permission keys that open at least one Configuration tab (see
+ * `pages/ConfigurationCenter.jsx`). A non-admin holding any of them gets the
+ * Configuration link, like the mobile app's Profile › Management rows.
+ */
+export const CONFIGURATION_PERMISSIONS = Object.freeze([
+  "configuration.manage_permissions",
+  "configuration.manage_roles",
+  "administration.view_families",
+]);
+
+export const CONFIGURATION_LINK = COMMON_LINKS.configuration;
 
 export const SIDEBAR_LINKS = Object.freeze({
   coordinator: [
@@ -100,7 +107,6 @@ export const SIDEBAR_LINKS = Object.freeze({
     COMMON_LINKS.events,
     COMMON_LINKS.poll,
     COMMON_LINKS.lyrics,
-    COMMON_LINKS.requests,
     COMMON_LINKS.configuration,
   ],
 });
