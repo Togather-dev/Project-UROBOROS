@@ -1,1 +1,21 @@
-Project UROBOROS is a web-based tool that simplifies event management and participation. It supports QR code-based registrations, offers announcements with interactive components, and provides users a full calendar view for simple event monitoring. In order to ensure efficient operation and community involvement, the program has specific features for administrators, volunteers, and parishioners.
+# React + TypeScript + Vite + shadcn/ui
+
+This is a template for a new Vite project with React, TypeScript, and shadcn/ui.
+
+## Adding components
+
+To add components to your app, run the following command:
+
+```bash
+npx shadcn@latest add button
+```
+
+This will place the ui components in the `src/components` directory.
+
+## Using components
+
+To use the components in your app, import them as follows:
+
+```tsx
+import { Button } from "@/components/ui/button"
+```
