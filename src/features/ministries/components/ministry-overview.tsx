@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react"
 import { Icon } from "@iconify/react"
+import { useSearchParams } from "react-router-dom"
 
 import { ConfirmDialog } from "@/components/common/ConfirmDialog"
 import { UserAvatar } from "@/components/common/UserAvatar"
@@ -14,7 +15,9 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ROLE_LABELS } from "@/constants/roles"
+import { AttendanceTab } from "@/features/ministries/attendance-report/components/attendance-tab"
 import { useAuth } from "@/features/auth/hooks/use-auth"
 import {
   ActionMenu,
@@ -23,6 +26,7 @@ import {
 import { AddCoordinatorsDialog } from "@/features/ministries/components/add-coordinators-dialog"
 import { MinistryImage } from "@/features/ministries/components/ministry-image"
 import { MinistryMenu } from "@/features/ministries/components/ministry-menu"
+import { FormsTab } from "@/features/ministries/forms/components/forms-tab"
 import { useMinistryGroups } from "@/features/ministries/hooks/use-groups"
 import {
   useMinistry,
@@ -42,7 +46,13 @@ import {
   embeddedCount,
   plural,
 } from "@/features/ministries/utils/ministry.utils"
+import { PERMISSIONS } from "@/features/permissions/constants"
+import { useHasPermission } from "@/features/permissions/hooks/use-permissions"
 import { fullName } from "@/lib/format"
+
+const TAB_PARAM = "tab"
+
+type MinistryTab = "groups" | "forms" | "attendance"
 
 interface MinistryOverviewProps {
   ministryId: string
@@ -124,6 +134,24 @@ function MinistryPanel({
   onDeleted: () => void
 }) {
   const canManage = useCanManageMinistry(ministry.id)
+  // The report's RPC requires both (`can_manage_ministry` + the key).
+  const canExportAttendance = useHasPermission(PERMISSIONS.exportAttendance)
+  const showAttendance = canManage && canExportAttendance
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requested = searchParams.get(TAB_PARAM)
+  const tab: MinistryTab =
+    requested === "forms" || (requested === "attendance" && showAttendance)
+      ? requested
+      : "groups"
+  const setTab = (next: MinistryTab) =>
+    setSearchParams(
+      (params) => {
+        if (next === "groups") params.delete(TAB_PARAM)
+        else params.set(TAB_PARAM, next)
+        return params
+      },
+      { replace: true }
+    )
   const { openDialog, dialogs } = useMinistryDialogs({
     onGroupCreated: (_, groupId) => onSelectGroup(groupId),
     onMinistryDeleted: onDeleted,
@@ -162,16 +190,61 @@ function MinistryPanel({
         />
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto bg-brand-surface/50 p-3 sm:p-4 md:p-6">
-        <GroupsSection
-          ministry={ministry}
-          canManage={canManage}
-          onSelectGroup={onSelectGroup}
-          onCreateGroup={() => openDialog("create-group", ministry)}
-        />
-        {/* Coordinator rows are only readable by the people who run it. */}
-        {canManage && <CoordinatorsSection ministry={ministry} />}
-      </div>
+      <Tabs
+        value={tab}
+        onValueChange={(value) => setTab(value as MinistryTab)}
+        className="min-h-0 flex-1 gap-0"
+      >
+        <div className="shrink-0 border-b border-brand-outline px-3 py-3 md:px-6">
+          <TabsList className="w-full justify-between group-data-horizontal/tabs:h-auto">
+            <TabsTrigger value="groups" className="flex-1 px-3 py-2">
+              <Icon icon="mingcute:group-3-line" />
+              Groups
+            </TabsTrigger>
+            <TabsTrigger value="forms" className="flex-1 px-3 py-2">
+              <Icon icon="mingcute:file-list-2-line" />
+              Forms
+            </TabsTrigger>
+            {showAttendance && (
+              <TabsTrigger value="attendance" className="flex-1 px-3 py-2">
+                <Icon icon="mingcute:chart-bar-line" />
+                Attendance
+              </TabsTrigger>
+            )}
+          </TabsList>
+        </div>
+
+        <TabsContent
+          value="groups"
+          className="flex min-h-0 flex-col gap-8 overflow-y-auto bg-brand-surface/50 p-3 sm:p-4 md:p-6"
+        >
+          <GroupsSection
+            ministry={ministry}
+            canManage={canManage}
+            onSelectGroup={onSelectGroup}
+            onCreateGroup={() => openDialog("create-group", ministry)}
+          />
+          {/* Coordinator rows are only readable by the people who run it. */}
+          {canManage && <CoordinatorsSection ministry={ministry} />}
+        </TabsContent>
+        <TabsContent
+          value="forms"
+          className="min-h-0 overflow-y-auto bg-brand-surface/50 p-3 sm:p-4 md:p-6"
+        >
+          <FormsTab
+            ministryId={ministry.id}
+            ministryName={ministry.ministry_name}
+          />
+        </TabsContent>
+        {showAttendance && (
+          <TabsContent
+            value="attendance"
+            className="min-h-0 overflow-y-auto bg-brand-surface/50 p-3 sm:p-4 md:p-6"
+          >
+            <AttendanceTab ministryId={ministry.id} />
+          </TabsContent>
+        )}
+      </Tabs>
 
       {dialogs}
     </div>

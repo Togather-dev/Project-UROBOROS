@@ -62,8 +62,12 @@ Import with the `@/` alias (maps to `src/`).
   Run it from Git Bash, not a PowerShell redirect: PowerShell writes UTF-16 and the file then shows as binary in git.
 
 ## Feature status
-Done: auth, announcements (feed, pins, likes, inline comments, image lightbox), configuration center (users, families, categories, role permissions), feedbacks, ministries core (ministries, groups, members, group permissions, group announcements). Not yet ported: ministry forms, ministry attendance report. Placeholder: events.
+Done: auth, announcements (feed, pins, likes, inline comments, image lightbox), configuration center (users, families, categories, role permissions), feedbacks, ministries (ministries, groups, members, group permissions, group announcements, forms, attendance report). Not yet ported: the Excel downloads (form responses, attendance report). Placeholder: events.
 
 Ministries (`/ministries`): master/detail. The left pane lists ministry cards; the right pane shows a ministry overview (`?ministryId=`: groups, coordinators) or a group (`?groupId=`: Announcements/Members tabs). Access follows `ministries.manage` (`useCanAdministerMinistries`), coordinator rows (`useCanManageMinistry`) and `get_my_group_permissions`, never `role`. Its menus all use `components/action-menu.tsx` (gear on page headers, ⋯ on rows); its people pickers use `people-picker-dialog.tsx` / `selected-people.tsx`.
+
+The ministry overview has tabs in `?tab=` (Groups, Forms, Attendance). Attendance shows only for ministry managers holding `events.export_attendance`.
+- **Forms** (`features/ministries/forms/`): the list lives in the Forms tab. The builder, answer and responses screens are full pages at `/ministries/:ministryId/forms/new`, `…/:formId/edit`, `…/:formId` and `…/:formId/responses`, which use `PageLayout`'s `back` link and `use-leave-guard.ts` (`useBlocker`) for unsaved work. Their plain logic (`schemas/`, `utils/form.utils.ts`, `utils/responses.ts`) mirrors v2's `forms/` files; `canManageForm` mirrors `private.can_manage_form`. Phone answers use v2's UK mobile rule.
+- **Attendance report** (`features/ministries/attendance-report/`): one `get_ministry_attendance_report` call per year. Its JSON shape is typed by hand in `types/report.types.ts`.
 
 Announcement components read `AnnouncementScopeContext` (`features/announcements/context/announcement-scope.ts`): the parish feed is the default; a group wraps its tab in a group scope so the same card, composer, pin dialog and comments follow that group's switches.

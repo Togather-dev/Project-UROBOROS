@@ -38,6 +38,8 @@ export default function MinistriesPage() {
       params.delete(GROUP_PARAM)
       params.delete(MINISTRY_PARAM)
       params.delete(ANNOUNCEMENT_PARAM)
+      // A new selection opens on its first tab.
+      params.delete("tab")
       if (param && id) params.set(param, id)
       return params
     })

@@ -7,6 +7,9 @@ import MainLayout from "@/components/layout/main-layout"
 import AnnouncementsPage from "@/features/announcements/pages/announcements-page"
 import ConfigurationPage from "@/features/configuration/pages/configuration-page"
 import MinistriesPage from "@/features/ministries/pages/ministries-page"
+import AnswerFormPage from "@/features/ministries/forms/pages/answer-form-page"
+import FormBuilderPage from "@/features/ministries/forms/pages/form-builder-page"
+import FormResponsesPage from "@/features/ministries/forms/pages/form-responses-page"
 import NotFoundPage from "@/components/not-found-page"
 import VerifyEmailPage from "@/features/auth/pages/verify-email-page"
 import FeedbackPage from "@/features/auth/pages/feedback-page"
@@ -43,6 +46,22 @@ export const router = createBrowserRouter([
           {
             path: "/ministries",
             element: <MinistriesPage />,
+          },
+          {
+            path: "/ministries/:ministryId/forms/new",
+            element: <FormBuilderPage />,
+          },
+          {
+            path: "/ministries/:ministryId/forms/:formId/edit",
+            element: <FormBuilderPage />,
+          },
+          {
+            path: "/ministries/:ministryId/forms/:formId/responses",
+            element: <FormResponsesPage />,
+          },
+          {
+            path: "/ministries/:ministryId/forms/:formId",
+            element: <AnswerFormPage />,
           },
           {
             path: "/events",
