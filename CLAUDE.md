@@ -49,6 +49,10 @@ Import with the `@/` alias (maps to `src/`).
 - Data flow: component → hook (`useQuery`/`useMutation`, keys from `<feature>-keys.ts`) → service. Mutations show errors with `toast.add({ type: "error", description: getErrorMessage(err) })`.
 - Prettier: no semicolons, double quotes, trailing commas `es5`, LF line endings. Tailwind classes are sorted by the prettier plugin, including inside `cn()` and `cva()`.
 - Mobile first: check layouts at 375px; avoid nested padding layers (see `announcements-page.tsx`).
+- **Buttons**: primary = filled pill at the default size (one main action per page/dialog); secondary = `variant="outline"` at the default size; icon-only = ghost. Don't use `size="sm"`/`xs` on text buttons: in this customised `button` they swap the pill for a 12px rounded rectangle.
+- **Destructive actions** (delete, remove) live as the last, red item of a ⋯/gear menu, never in a dialog footer beside Save, and confirm with `ConfirmDialog`.
+- **Dialogs**: one scroll area per dialog (no scrolling list inside a scrolling form; use a popover or a full-height list instead). Edit forms ask before discarding unsaved changes (`features/ministries/hooks/use-discard-guard.ts`).
+- RLS-refused updates/deletes return 0 rows rather than an error: add `.select()` and throw when nothing came back (see `assertAffected` in `ministries.service.ts`).
 
 ## Migration references
 - **Behaviour and data model** follow the Expo app at `../saint-laurence-app-v2` (built on the latest `../saint-laurence-db` migrations: permission keys via `get_my_permissions`, pin RPCs, JSON-envelope RPCs). When porting a feature, read v2's `src/features/<name>/api.ts` first.
@@ -58,4 +62,8 @@ Import with the `@/` alias (maps to `src/`).
   Run it from Git Bash, not a PowerShell redirect: PowerShell writes UTF-16 and the file then shows as binary in git.
 
 ## Feature status
-Done: auth, announcements (feed, pins, likes, inline comments, image lightbox), configuration center (users, families, categories, role permissions), feedbacks. Placeholders: ministries, events.
+Done: auth, announcements (feed, pins, likes, inline comments, image lightbox), configuration center (users, families, categories, role permissions), feedbacks, ministries core (ministries, groups, members, group permissions, group announcements). Not yet ported: ministry forms, ministry attendance report. Placeholder: events.
+
+Ministries (`/ministries`): master/detail. The left pane lists ministry cards; the right pane shows a ministry overview (`?ministryId=`: groups, coordinators) or a group (`?groupId=`: Announcements/Members tabs). Access follows `ministries.manage` (`useCanAdministerMinistries`), coordinator rows (`useCanManageMinistry`) and `get_my_group_permissions`, never `role`. Its menus all use `components/action-menu.tsx` (gear on page headers, ⋯ on rows); its people pickers use `people-picker-dialog.tsx` / `selected-people.tsx`.
+
+Announcement components read `AnnouncementScopeContext` (`features/announcements/context/announcement-scope.ts`): the parish feed is the default; a group wraps its tab in a group scope so the same card, composer, pin dialog and comments follow that group's switches.

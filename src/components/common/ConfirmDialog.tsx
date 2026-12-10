@@ -18,6 +18,8 @@ interface ConfirmDialogProps {
   title: string
   description: ReactNode
   confirmText: string
+  /** Label of the dismiss button; "Cancel" by default. */
+  cancelText?: string
   onConfirm: () => void
   isPending?: boolean
   destructive?: boolean
@@ -30,6 +32,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmText,
+  cancelText = "Cancel",
   onConfirm,
   isPending = false,
   destructive = false,
@@ -42,7 +45,9 @@ export function ConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={isPending}>
+            {cancelText}
+          </AlertDialogCancel>
           <AlertDialogAction
             variant={destructive ? "destructive" : "default"}
             disabled={isPending}

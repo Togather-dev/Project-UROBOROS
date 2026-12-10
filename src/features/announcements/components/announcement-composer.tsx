@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { AnnouncementFormDialog } from "@/features/announcements/components/announcement-form-dialog"
+import { useAnnouncementScope } from "@/features/announcements/context/announcement-scope"
 import type { AttachmentType } from "@/features/announcements/utils/attachments"
 import { useUser } from "@/hooks/useUser"
 
@@ -15,6 +16,7 @@ import { useUser } from "@/hooks/useUser"
  */
 export function AnnouncementComposer() {
   const { data: profile } = useUser()
+  const scope = useAnnouncementScope()
   const [openWith, setOpenWith] = useState<AttachmentType | null>(null)
 
   return (
@@ -27,7 +29,9 @@ export function AnnouncementComposer() {
             onClick={() => setOpenWith("none")}
             className="h-10 min-w-0 flex-1 truncate rounded-full border border-brand-outline bg-brand-surface px-4 text-left text-sm text-primary/50 transition-colors outline-none hover:bg-brand-tint focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            Announce something publicly.
+            {scope.kind === "group"
+              ? `Announce to ${scope.groupName}…`
+              : "Announce something publicly."}
           </button>
           <Button
             type="button"

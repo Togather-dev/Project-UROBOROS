@@ -10,13 +10,14 @@ export const ANNOUNCEMENTS_PAGE_SIZE = 10
 export const COMMENTS_PAGE_SIZE = 10
 
 /**
- * Shared select for the parish feed and the detail view, so every query keeps
- * the same inferred row type. `pin` is a one-to-one left embed of the general
- * feed's pin slot; RLS only exposes active pins, so it's null when unpinned or
- * expired.
+ * Shared select for the parish feed, group feeds and the detail view, so every
+ * query keeps the same inferred row type. `pin` is a one-to-one left embed of
+ * the general feed's pin slot and `group_pin` the same for the post's own group
+ * feed. RLS only exposes active pins (group pins only to people who can see the
+ * group), so each is null when unpinned or expired.
  */
 const ANNOUNCEMENT_SELECT =
-  "id, user_id, ministry_id, group_id, title, content, created_at, announcement_likes(count), comments(count), announcement_files(id,name,type,url,created_at), author:profiles(first_name,last_name,role,profile_picture_url), pin:general_announcement_pins(position,expires_at)"
+  "id, user_id, ministry_id, group_id, title, content, created_at, announcement_likes(count), comments(count), announcement_files(id,name,type,url,created_at), author:profiles(first_name,last_name,role,profile_picture_url), pin:general_announcement_pins(position,expires_at), group_pin:group_announcement_pins(position,expires_at)"
 
 const COMMENT_SELECT =
   "id, content, created_at, edited, user_id, author:profiles(first_name,last_name,profile_picture_url)"
@@ -81,6 +82,42 @@ export async function createAnnouncement({
   const { data, error } = await supabase
     .from("announcements")
     .insert({ title, content, user_id: userId, visibility: "public" })
+    .select("id")
+    .single()
+  if (error) throw error
+
+  await uploadAnnouncementFiles(data.id, files)
+  return data
+}
+
+type CreateGroupAnnouncementInput = CreateAnnouncementInput & {
+  groupId: string
+  ministryId: string
+}
+
+/**
+ * A group post carries both `group_id` and `ministry_id`. The ministry id is
+ * load-bearing: the parish feed filters on `ministry_id is null`, so leaving it
+ * out would leak the post to the whole parish. Group posts are `private`.
+ */
+export async function createGroupAnnouncement({
+  title,
+  content,
+  userId,
+  files,
+  groupId,
+  ministryId,
+}: CreateGroupAnnouncementInput) {
+  const { data, error } = await supabase
+    .from("announcements")
+    .insert({
+      title,
+      content,
+      user_id: userId,
+      group_id: groupId,
+      ministry_id: ministryId,
+      visibility: "private",
+    })
     .select("id")
     .single()
   if (error) throw error
@@ -182,6 +219,48 @@ export async function getPinnedAnnouncements() {
   return data.sort((a, b) => (a.pin?.position ?? 0) - (b.pin?.position ?? 0))
 }
 
+/**
+ * The chronological part of one group's feed. Actively pinned posts are left
+ * out (anti-join on `group_pin`) because they render above.
+ */
+export async function getGroupAnnouncements(groupId: string, page: number) {
+  const { from, to } = getPageRange(page, ANNOUNCEMENTS_PAGE_SIZE)
+  const { data, error } = await supabase
+    .from("announcements")
+    .select(ANNOUNCEMENT_SELECT)
+    .eq("group_id", groupId)
+    .eq("visibility", "private")
+    .is("group_pin", null)
+    .order("created_at", { ascending: false })
+    .order("created_at", {
+      ascending: true,
+      referencedTable: "announcement_files",
+    })
+    .range(from, to)
+
+  if (error) throw error
+  return data
+}
+
+/** The (at most two) actively pinned posts in one group, Pin 1 first. */
+export async function getPinnedGroupAnnouncements(groupId: string) {
+  const { data, error } = await supabase
+    .from("announcements")
+    .select(ANNOUNCEMENT_SELECT)
+    .eq("group_id", groupId)
+    .eq("visibility", "private")
+    .not("group_pin", "is", null)
+    .order("created_at", {
+      ascending: true,
+      referencedTable: "announcement_files",
+    })
+
+  if (error) throw error
+  return data.sort(
+    (a, b) => (a.group_pin?.position ?? 0) - (b.group_pin?.position ?? 0)
+  )
+}
+
 export async function getAnnouncement(id: string) {
   const { data, error } = await supabase
     .from("announcements")
@@ -238,6 +317,53 @@ export async function updateAnnouncementPin({
 
 export async function unpinAnnouncement(announcementId: string) {
   const { error } = await supabase.rpc("unpin_general_announcement", {
+    p_announcement_id: announcementId,
+  })
+  if (error) throw error
+}
+
+/**
+ * Group pins go through their own RPCs, gated by the group's "Manage
+ * announcements" switch. Each takes the group explicitly and checks it against
+ * the post server-side, so a stale group fails instead of pinning elsewhere.
+ */
+export async function pinGroupAnnouncement({
+  groupId,
+  announcementId,
+  position,
+  expiresAt,
+}: PinInput & { groupId: string }) {
+  const { error } = await supabase.rpc("pin_group_announcement", {
+    p_group_id: groupId,
+    p_announcement_id: announcementId,
+    p_position: position,
+    p_expires_at: expiresAt ?? undefined,
+  })
+  if (error) throw error
+}
+
+/** Group counterpart of `updateAnnouncementPin`; never moves a pin between groups. */
+export async function updateGroupAnnouncementPin({
+  groupId,
+  announcementId,
+  position,
+  expiresAt,
+}: PinInput & { groupId: string }) {
+  const { error } = await supabase.rpc("update_group_announcement_pin", {
+    p_group_id: groupId,
+    p_announcement_id: announcementId,
+    p_position: position,
+    p_expires_at: expiresAt ?? undefined,
+  })
+  if (error) throw error
+}
+
+export async function unpinGroupAnnouncement(
+  groupId: string,
+  announcementId: string
+) {
+  const { error } = await supabase.rpc("unpin_group_announcement", {
+    p_group_id: groupId,
     p_announcement_id: announcementId,
   })
   if (error) throw error

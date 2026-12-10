@@ -1,4 +1,5 @@
 import { useAuth } from "@/features/auth/hooks/use-auth"
+import { useAnnouncementScope } from "@/features/announcements/context/announcement-scope"
 import { PERMISSIONS } from "@/features/permissions/constants"
 import { usePermissionChecker } from "@/features/permissions/hooks/use-permissions"
 import { useUser } from "@/hooks/useUser"
@@ -9,22 +10,37 @@ import { useUser } from "@/hooks/useUser"
  * the database is the real gate.
  */
 export function useCanPostAnnouncement() {
-  return usePermissionChecker().can(PERMISSIONS.createAnnouncements)
+  const scope = useAnnouncementScope()
+  const canPostParish = usePermissionChecker().can(
+    PERMISSIONS.createAnnouncements
+  )
+  // Group posts follow the group's switch; the announcements.* keys don't apply.
+  return scope.kind === "group" ? scope.canPost : canPostParish
 }
 
 /**
- * Parish feed rules: authors can always edit and delete their own posts.
- * Managing someone else's needs the update/delete key plus the admin role.
- * Pinning needs `announcements.update` and admin.
+ * Authors can always edit and delete their own posts.
+ * - Parish feed: managing someone else's needs the update/delete key plus the
+ *   admin role; pinning needs `announcements.update` and admin.
+ * - Group feed: the group's "Manage announcements" switch covers all three.
  */
 export function useAnnouncementPermissions(authorId: string | null) {
   const { user } = useAuth()
   const { data: profile } = useUser()
   const { can } = usePermissionChecker()
+  const scope = useAnnouncementScope()
 
   const isAuthor = Boolean(user && authorId && user.id === authorId)
-  const isAdmin = profile?.role === "admin"
 
+  if (scope.kind === "group") {
+    return {
+      canEdit: isAuthor || scope.canManage,
+      canDelete: isAuthor || scope.canManage,
+      canPin: scope.canManage,
+    }
+  }
+
+  const isAdmin = profile?.role === "admin"
   return {
     canEdit: isAuthor || (isAdmin && can(PERMISSIONS.updateAnnouncements)),
     canDelete: isAuthor || (isAdmin && can(PERMISSIONS.deleteAnnouncements)),
@@ -32,11 +48,17 @@ export function useAnnouncementPermissions(authorId: string | null) {
   }
 }
 
-/** Comment edit/delete: the author, or anyone who can moderate comments. */
+/**
+ * Comment edit/delete: the author, anyone with the parish-wide moderation key,
+ * or (in a group feed) the group's "Moderate comments" switch.
+ */
 export function useCommentPermissions() {
   const { user } = useAuth()
   const { can } = usePermissionChecker()
-  const canModerate = can(PERMISSIONS.moderateComments)
+  const scope = useAnnouncementScope()
+  const canModerate =
+    can(PERMISSIONS.moderateComments) ||
+    (scope.kind === "group" && scope.canModerateComments)
 
   return (authorId: string | null) =>
     canModerate || Boolean(user && authorId === user.id)

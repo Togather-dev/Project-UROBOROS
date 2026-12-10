@@ -6,6 +6,7 @@ import GuestPage from "@/components/guest-page"
 import MainLayout from "@/components/layout/main-layout"
 import AnnouncementsPage from "@/features/announcements/pages/announcements-page"
 import ConfigurationPage from "@/features/configuration/pages/configuration-page"
+import MinistriesPage from "@/features/ministries/pages/ministries-page"
 import NotFoundPage from "@/components/not-found-page"
 import VerifyEmailPage from "@/features/auth/pages/verify-email-page"
 import FeedbackPage from "@/features/auth/pages/feedback-page"
@@ -41,7 +42,7 @@ export const router = createBrowserRouter([
           },
           {
             path: "/ministries",
-            element: <div>Ministries</div>,
+            element: <MinistriesPage />,
           },
           {
             path: "/events",

@@ -22,6 +22,11 @@ import {
 } from "@/components/ui/tooltip"
 import { ROLE_LABELS } from "@/constants/roles"
 import { AnnouncementComments } from "@/features/announcements/components/announcement-comments"
+import {
+  announcementLink,
+  scopedPin,
+  useAnnouncementScope,
+} from "@/features/announcements/context/announcement-scope"
 import { AnnouncementFormDialog } from "@/features/announcements/components/announcement-form-dialog"
 import { AnnouncementMedia } from "@/features/announcements/components/announcement-media"
 import { LikersDialog } from "@/features/announcements/components/likers-dialog"
@@ -62,6 +67,8 @@ export function AnnouncementCard({
   const [focusComposer, setFocusComposer] = useState(false)
   const closePanel = (open: boolean) => !open && setPanel(null)
 
+  const scope = useAnnouncementScope()
+  const pin = scopedPin(announcement, scope)
   const { canEdit, canDelete, canPin } = useAnnouncementPermissions(
     announcement.user_id
   )
@@ -89,7 +96,7 @@ export function AnnouncementCard({
         className
       )}
     >
-      {announcement.pin && (
+      {pin && (
         <div className="flex items-center gap-1.5 border-b border-brand-outline bg-brand-surface/60 px-4 py-2 text-xs font-medium text-primary/70">
           <Icon icon="mingcute:pin-2-fill" className="size-3.5" />
           Pinned
@@ -118,7 +125,7 @@ export function AnnouncementCard({
               <TooltipTrigger
                 render={
                   <Link
-                    to={`/announcements?announcementId=${announcement.id}`}
+                    to={announcementLink(announcement.id, scope)}
                     className="hover:text-primary hover:underline"
                   />
                 }
@@ -130,11 +137,19 @@ export function AnnouncementCard({
               </TooltipContent>
             </Tooltip>
             <span aria-hidden>·</span>
-            <Icon
-              icon="mingcute:earth-2-line"
-              className="size-3.5"
-              aria-label="Public"
-            />
+            {scope.kind === "group" ? (
+              <Icon
+                icon="mingcute:group-2-line"
+                className="size-3.5"
+                aria-label={`${scope.groupName} members`}
+              />
+            ) : (
+              <Icon
+                icon="mingcute:earth-2-line"
+                className="size-3.5"
+                aria-label="Public"
+              />
+            )}
           </div>
         </div>
 
@@ -162,12 +177,10 @@ export function AnnouncementCard({
               {canPin && (
                 <DropdownMenuItem onClick={() => setPanel("pin")}>
                   <Icon icon="mingcute:pin-2-line" />
-                  {announcement.pin
-                    ? `Edit pin (#${announcement.pin.position})`
-                    : "Pin"}
+                  {pin ? `Edit pin (#${pin.position})` : "Pin"}
                 </DropdownMenuItem>
               )}
-              {canPin && announcement.pin && (
+              {canPin && pin && (
                 <DropdownMenuItem
                   disabled={unpinMutation.isPending}
                   onClick={() => unpinMutation.mutate(announcement.id)}

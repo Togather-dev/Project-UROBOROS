@@ -32,6 +32,10 @@ import {
   usePinAnnouncement,
   usePinnedAnnouncements,
 } from "@/features/announcements/hooks/use-announcements"
+import {
+  scopedPin,
+  useAnnouncementScope,
+} from "@/features/announcements/context/announcement-scope"
 import type { Announcement } from "@/features/announcements/types/announcement.types"
 
 const PIN_SLOTS = [1, 2] as const
@@ -47,15 +51,20 @@ export function PinAnnouncementDialog({
   open,
   onOpenChange,
 }: PinAnnouncementDialogProps) {
+  const scope = useAnnouncementScope()
+  const isPinned = Boolean(scopedPin(announcement, scope))
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="p-0 py-5 text-primary sm:max-w-md">
         <DialogHeader className="border-b px-6 pb-4">
           <DialogTitle>
-            {announcement.pin ? "Edit pin" : "Pin announcement"}
+            {isPinned ? "Edit pin" : "Pin announcement"}
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Pinned posts stay at the top of the feed. There are two slots.
+            {scope.kind === "group"
+              ? `Pinned posts stay at the top of ${scope.groupName}'s feed. There are two slots.`
+              : "Pinned posts stay at the top of the feed. There are two slots."}
           </DialogDescription>
         </DialogHeader>
         {open && (
@@ -76,23 +85,24 @@ function PinForm({
   announcement: Announcement
   onDone: () => void
 }) {
+  const scope = useAnnouncementScope()
   const { data: pinned = [] } = usePinnedAnnouncements()
   const pinMutation = usePinAnnouncement()
-  const isPinned = Boolean(announcement.pin)
+  const currentPin = scopedPin(announcement, scope)
+  const isPinned = Boolean(currentPin)
 
   const occupant = (slot: number) =>
     pinned.find(
-      (item) => item.pin?.position === slot && item.id !== announcement.id
+      (item) =>
+        scopedPin(item, scope)?.position === slot && item.id !== announcement.id
     )
   const firstFreeSlot = PIN_SLOTS.find((slot) => !occupant(slot)) ?? 1
 
   const [position, setPosition] = useState<number>(
-    announcement.pin?.position ?? firstFreeSlot
+    currentPin?.position ?? firstFreeSlot
   )
   const [expiresOn, setExpiresOn] = useState<Date | undefined>(
-    announcement.pin?.expires_at
-      ? new Date(announcement.pin.expires_at)
-      : undefined
+    currentPin?.expires_at ? new Date(currentPin.expires_at) : undefined
   )
   const [calendarOpen, setCalendarOpen] = useState(false)
 

@@ -7,6 +7,11 @@ export const announcementKeys = {
   feed: () => [...announcementKeys.all, "feed"] as const,
   pinned: () => [...announcementKeys.all, "pinned"] as const,
   detail: (id: string) => [...announcementKeys.all, "detail", id] as const,
+  // Under `all`, so likes, comments and edits patch and refresh them too.
+  groupFeed: (groupId: string) =>
+    [...announcementKeys.all, "group", groupId, "feed"] as const,
+  groupPinned: (groupId: string) =>
+    [...announcementKeys.all, "group", groupId, "pinned"] as const,
 }
 
 export const likeKeys = {

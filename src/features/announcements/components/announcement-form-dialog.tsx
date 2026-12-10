@@ -24,6 +24,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { AnnouncementAttachmentsField } from "@/features/announcements/components/announcement-attachments-field"
+import { useAnnouncementScope } from "@/features/announcements/context/announcement-scope"
 import {
   useCreateAnnouncement,
   useUpdateAnnouncement,
@@ -63,6 +64,7 @@ export function AnnouncementFormDialog({
   initialType = "none",
 }: AnnouncementFormDialogProps) {
   const isEditing = Boolean(announcement)
+  const scope = useAnnouncementScope()
 
   return (
     // No dismissal on outside click, so a stray click can't discard a draft.
@@ -78,7 +80,9 @@ export function AnnouncementFormDialog({
           <DialogDescription className="text-xs text-primary/60">
             {isEditing
               ? "Edit your announcement."
-              : "Create Announcement Publicly"}
+              : scope.kind === "group"
+                ? `Only members of ${scope.groupName} will see it.`
+                : "Create Announcement Publicly"}
           </DialogDescription>
         </DialogHeader>
         {/* Mounted only while open, so every opening starts from fresh values. */}

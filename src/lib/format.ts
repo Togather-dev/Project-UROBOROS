@@ -5,6 +5,11 @@ export function timeAgo(iso: string) {
   return formatDistanceToNowStrict(new Date(iso), { addSuffix: true })
 }
 
+/** "Jul 13, 2026". */
+export function formatDate(iso: string) {
+  return format(new Date(iso), "MMM d, yyyy")
+}
+
 /** "July 13, 2026 at 6:30 PM". */
 export function formatDateTime(iso: string) {
   return format(new Date(iso), "MMMM d, yyyy 'at' h:mm a")
