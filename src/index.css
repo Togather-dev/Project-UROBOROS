@@ -50,6 +50,12 @@
 
     /* Custom */
     --shadow-card: 0 0 23.3px 0 rgba(102, 63, 48, 0.15);
+
+    /* Brand beiges (from the Staging web app) */
+    --color-brand-surface: #f6f0ed;
+    --color-brand-outline: #e8dad3;
+    --color-brand-tint: #f1e6e0;
+    --color-brand-muted: #dcc1b4;
 }
 
 :root {

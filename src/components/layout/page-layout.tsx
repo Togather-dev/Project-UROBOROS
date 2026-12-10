@@ -1,10 +1,14 @@
 import { AppText } from "@/components/common/AppText"
 import type { ReactNode } from "react"
 
+import { cn } from "@/lib/utils"
+
 interface PageLayoutProps {
   title: string
   description?: string
   actions?: ReactNode
+  /** Extra classes for the scrollable content area. */
+  contentClassName?: string
   children: ReactNode
 }
 
@@ -12,6 +16,7 @@ export default function PageLayout({
   title,
   description,
   actions,
+  contentClassName,
   children,
 }: PageLayoutProps) {
   return (
@@ -28,7 +33,12 @@ export default function PageLayout({
         {actions && <div className="shrink-0">{actions}</div>}
       </header>
 
-      <section className="min-h-0 flex-1 overflow-y-auto p-4 md:p-8">
+      <section
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto p-4 md:p-8",
+          contentClassName
+        )}
+      >
         {children}
       </section>
     </div>

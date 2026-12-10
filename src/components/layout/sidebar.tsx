@@ -23,39 +23,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { useLogout } from "@/features/auth/hooks/use-logout"
-
-const navItems = [
-  {
-    label: "Announcements",
-    to: "/announcements",
-    icon: "mingcute:announcement-line",
-    activeIcon: "mingcute:announcement-fill",
-  },
-  {
-    label: "Ministries",
-    to: "/ministries",
-    icon: "mingcute:church-line",
-    activeIcon: "mingcute:church-fill",
-  },
-  {
-    label: "Events",
-    to: "/events",
-    icon: "mingcute:calendar-2-line",
-    activeIcon: "mingcute:calendar-2-fill",
-  },
-  {
-    label: "Requests",
-    to: "/requests",
-    icon: "mingcute:task-2-line",
-    activeIcon: "mingcute:task-2-fill",
-  },
-  {
-    label: "Feedbacks",
-    to: "/feedbacks",
-    icon: "mingcute:message-3-line",
-    activeIcon: "mingcute:message-3-fill",
-  },
-]
+import { useNavItems } from "@/components/layout/use-nav-items"
 
 interface SideBarProps {
   user?: Profile
@@ -144,6 +112,8 @@ interface NavigationProps {
 }
 
 function Navigation({ className, onNavigate }: NavigationProps) {
+  const navItems = useNavItems()
+
   return (
     <nav className={className}>
       {navItems.map((item) => (
