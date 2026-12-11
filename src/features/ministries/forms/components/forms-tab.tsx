@@ -180,7 +180,7 @@ export function FormsTab({ ministryId, ministryName }: FormsTabProps) {
         <Empty className="border border-brand-outline bg-white">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <Icon icon="mingcute:file-list-2-line" />
+              <Icon icon="mingcute:clipboard-line" />
             </EmptyMedia>
             <EmptyTitle>
               {searching ? "No forms match your search" : "No forms yet"}

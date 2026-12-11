@@ -28,10 +28,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { ROLE_LABELS } from "@/constants/roles"
 import { useAuth } from "@/features/auth/hooks/use-auth"
-import {
-  ActionMenu,
-  ActionMenuItem,
-} from "@/features/ministries/components/action-menu"
+import { ActionMenu, ActionMenuItem } from "@/components/common/action-menu"
 import { AddMembersDialog } from "@/features/ministries/components/add-members-dialog"
 import { MemberPermissionsDialog } from "@/features/ministries/components/member-permissions-dialog"
 import {

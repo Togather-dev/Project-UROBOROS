@@ -2,10 +2,7 @@ import { Icon } from "@iconify/react"
 import { Link } from "react-router-dom"
 
 import { Badge } from "@/components/ui/badge"
-import {
-  ActionMenu,
-  ActionMenuItem,
-} from "@/features/ministries/components/action-menu"
+import { ActionMenu, ActionMenuItem } from "@/components/common/action-menu"
 import type {
   FormStatus,
   MinistryForm,
@@ -58,7 +55,7 @@ export function FormCard({
             closed && "opacity-60"
           )}
         >
-          <Icon icon="mingcute:file-list-2-line" className="size-5" />
+          <Icon icon="mingcute:clipboard-line" className="size-5" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span

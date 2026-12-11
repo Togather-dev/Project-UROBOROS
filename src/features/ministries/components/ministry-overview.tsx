@@ -19,10 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ROLE_LABELS } from "@/constants/roles"
 import { AttendanceTab } from "@/features/ministries/attendance-report/components/attendance-tab"
 import { useAuth } from "@/features/auth/hooks/use-auth"
-import {
-  ActionMenu,
-  ActionMenuItem,
-} from "@/features/ministries/components/action-menu"
+import { ActionMenu, ActionMenuItem } from "@/components/common/action-menu"
 import { AddCoordinatorsDialog } from "@/features/ministries/components/add-coordinators-dialog"
 import { MinistryImage } from "@/features/ministries/components/ministry-image"
 import { MinistryMenu } from "@/features/ministries/components/ministry-menu"
@@ -202,7 +199,7 @@ function MinistryPanel({
               Groups
             </TabsTrigger>
             <TabsTrigger value="forms" className="flex-1 px-3 py-2">
-              <Icon icon="mingcute:file-list-2-line" />
+              <Icon icon="mingcute:clipboard-line" />
               Forms
             </TabsTrigger>
             {showAttendance && (

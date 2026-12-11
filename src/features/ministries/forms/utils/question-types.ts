@@ -22,7 +22,7 @@ export const QUESTION_TYPE_INFO: readonly QuestionTypeInfo[] = [
   {
     type: "single_choice",
     label: "Choose one",
-    icon: "mingcute:radio-button-line",
+    icon: "mingcute:radiobox-line",
     hasOptions: true,
     preview: "",
   },

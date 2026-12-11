@@ -7,10 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import {
-  ActionMenu,
-  ActionMenuItem,
-} from "@/features/ministries/components/action-menu"
+import { ActionMenu, ActionMenuItem } from "@/components/common/action-menu"
 import { QuestionCard } from "@/features/ministries/forms/components/builder/question-card"
 import {
   EMPTY_FORM_PAGE,

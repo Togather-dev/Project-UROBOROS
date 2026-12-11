@@ -27,7 +27,7 @@ interface ActionMenuProps {
 }
 
 /**
- * The one menu style used across Ministries: a titled list of actions, each
+ * The one menu style used across Ministries and Events: a titled list of actions, each
  * with an icon tile and a short explanation. Destructive actions go last.
  */
 export function ActionMenu({

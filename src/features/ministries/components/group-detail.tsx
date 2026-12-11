@@ -17,10 +17,7 @@ import {
   AnnouncementScopeContext,
   type GroupAnnouncementScope,
 } from "@/features/announcements/context/announcement-scope"
-import {
-  ActionMenu,
-  ActionMenuItem,
-} from "@/features/ministries/components/action-menu"
+import { ActionMenu, ActionMenuItem } from "@/components/common/action-menu"
 import { DeleteGroupDialog } from "@/features/ministries/components/delete-group-dialog"
 import { GroupAnnouncementsTab } from "@/features/ministries/components/group-announcements-tab"
 import { GroupFormDialog } from "@/features/ministries/components/group-form-dialog"

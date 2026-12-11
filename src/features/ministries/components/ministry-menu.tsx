@@ -1,7 +1,4 @@
-import {
-  ActionMenu,
-  ActionMenuItem,
-} from "@/features/ministries/components/action-menu"
+import { ActionMenu, ActionMenuItem } from "@/components/common/action-menu"
 import type { MinistryAction } from "@/features/ministries/hooks/use-ministry-dialogs"
 import {
   useCanAdministerMinistries,

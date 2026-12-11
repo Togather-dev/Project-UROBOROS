@@ -19,7 +19,7 @@ import {
   useFormDetail,
   useSaveForm,
 } from "@/features/ministries/forms/hooks/use-forms"
-import { useLeaveGuard } from "@/features/ministries/forms/hooks/use-leave-guard"
+import { useLeaveGuard } from "@/hooks/use-leave-guard"
 import {
   EMPTY_FORM,
   formBuilderSchema,

@@ -14,6 +14,10 @@ import NotFoundPage from "@/components/not-found-page"
 import VerifyEmailPage from "@/features/auth/pages/verify-email-page"
 import FeedbackPage from "@/features/auth/pages/feedback-page"
 import FeedbacksPage from "@/features/feedbacks/pages/feedbacks-page"
+import EventsPage from "@/features/events/pages/events-page"
+import EventFormPage from "@/features/events/pages/event-form-page"
+import SeriesEditPage from "@/features/events/pages/series-edit-page"
+import ScheduleRedirect from "@/features/events/pages/schedule-redirect"
 
 export const router = createBrowserRouter([
   {
@@ -65,7 +69,24 @@ export const router = createBrowserRouter([
           },
           {
             path: "/events",
-            element: <div>Events</div>,
+            element: <EventsPage />,
+          },
+          {
+            path: "/events/new",
+            element: <EventFormPage />,
+          },
+          {
+            path: "/events/:eventId/edit",
+            element: <EventFormPage />,
+          },
+          {
+            path: "/events/series/:seriesId/edit",
+            element: <SeriesEditPage />,
+          },
+          {
+            // The old Staging "Scheduler" merged into Events.
+            path: "/schedule",
+            element: <ScheduleRedirect />,
           },
           {
             path: "/configuration",
