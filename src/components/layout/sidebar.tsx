@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/sheet"
 import { useLogout } from "@/features/auth/hooks/use-logout"
 import { useNavItems } from "@/components/layout/use-nav-items"
+import { cn } from "@/lib/utils"
 
 interface SideBarProps {
   user?: Profile
@@ -82,6 +83,7 @@ export default function Sidebar({ user }: SideBarProps) {
                 isSigningOut={isSigningOut}
                 onSignOut={() => signOut()}
               />
+              <DevelopedBy />
             </SheetFooter>
           </SheetContent>
         </Sheet>
@@ -101,8 +103,31 @@ export default function Sidebar({ user }: SideBarProps) {
           isSigningOut={isSigningOut}
           onSignOut={() => signOut()}
         />
+        <DevelopedBy className="mt-3" />
       </aside>
     </>
+  )
+}
+
+function DevelopedBy({ className }: { className?: string }) {
+  return (
+    <p
+      className={cn(
+        "px-2 text-center text-xs text-muted-foreground",
+        className
+      )}
+    >
+      Developed by{" "}
+      <a
+        href="http://a2kgroup.org"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="hover:underline"
+      >
+        A2K Group Corporation
+      </a>{" "}
+      © {new Date().getFullYear()}
+    </p>
   )
 }
 
