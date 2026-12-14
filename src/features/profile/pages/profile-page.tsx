@@ -144,10 +144,15 @@ export default function ProfilePage() {
       subtitle: "See every family in the parish",
       to: "/configuration?tab=families",
     },
-    canManageRoles && {
+    (canManageRoles || canManagePermissions) && {
       icon: "mingcute:user-setting-line",
       title: "Users",
-      subtitle: "Change a user's role",
+      subtitle:
+        canManageRoles && canManagePermissions
+          ? "Change a user's role or permissions"
+          : canManagePermissions
+            ? "Change a user's permissions"
+            : "Change a user's role",
       to: "/configuration?tab=users",
     },
     canManageFeedback && {

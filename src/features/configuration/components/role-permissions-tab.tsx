@@ -1,27 +1,15 @@
-import { Fragment, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import { useQueries } from "@tanstack/react-query"
-import { Icon } from "@iconify/react"
 
 import { ConfirmDialog } from "@/components/common/ConfirmDialog"
-import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Spinner } from "@/components/ui/spinner"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 import { ROLE_LABELS, USER_ROLES, type UserRole } from "@/constants/roles"
+import { LoadError } from "@/features/configuration/components/load-error"
 import { PermissionAuditLog } from "@/features/configuration/components/permission-audit-log"
+import { PermissionSaveBar } from "@/features/configuration/components/permission-save-bar"
+import type { PermissionViewProps } from "@/features/configuration/components/permission-view"
+import { RolePermissionsList } from "@/features/configuration/components/role-permissions-list"
+import { RolePermissionsMatrix } from "@/features/configuration/components/role-permissions-matrix"
 import { configurationKeys } from "@/features/configuration/hooks/configuration-keys"
 import { useSaveRolePermissions } from "@/features/configuration/hooks/use-role-permissions"
 import { getRolePermissions } from "@/features/configuration/services/role-permissions.service"
@@ -33,11 +21,8 @@ import {
   applyToggle,
   countDraftChanges,
   groupByModule,
-  isPermissionLocked,
-  moduleLabel,
 } from "@/features/configuration/utils"
 import { PERMISSIONS } from "@/features/permissions/constants"
-import { cn } from "@/lib/utils"
 
 /** Admins first: the column people look at most. */
 const MATRIX_ROLES: UserRole[] = [...USER_ROLES].reverse()
@@ -75,8 +60,9 @@ export function RolePermissionsTab() {
   if (results.some((result) => result.isLoading)) {
     return (
       <div className="flex flex-col gap-2">
-        {Array.from({ length: 8 }, (_, i) => (
-          <Skeleton key={i} className="h-12 w-full" />
+        <Skeleton className="h-16 w-full rounded-2xl" />
+        {Array.from({ length: 6 }, (_, i) => (
+          <Skeleton key={i} className="h-14 w-full rounded-xl" />
         ))}
       </div>
     )
@@ -85,9 +71,12 @@ export function RolePermissionsTab() {
   const failed = results.find((result) => result.isError)
   if (failed) {
     return (
-      <p className="rounded-xl border p-8 text-center text-sm text-destructive">
-        Unable to load permissions. {failed.error?.message}
-      </p>
+      <LoadError
+        title="Couldn't load permissions"
+        onRetry={() =>
+          results.forEach((result) => result.isError && result.refetch())
+        }
+      />
     )
   }
 
@@ -124,6 +113,15 @@ export function RolePermissionsTab() {
       )
     )
 
+  const viewProps: PermissionViewProps = {
+    roles: MATRIX_ROLES,
+    modules,
+    valueFor,
+    isDirty,
+    onToggle: toggle,
+    disabled: saveMutation.isPending,
+  }
+
   const save = () =>
     saveMutation.mutate(draft, { onSettled: () => setConfirmOpen(false) })
 
@@ -135,120 +133,25 @@ export function RolePermissionsTab() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Table className="min-w-160">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="rounded-l-xl">Permission</TableHead>
-            {MATRIX_ROLES.map((role) => (
-              <TableHead
-                key={role}
-                className="w-28 text-center last:rounded-r-xl"
-              >
-                {ROLE_LABELS[role]}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {modules.map(({ module, permissions }) => (
-            <Fragment key={module}>
-              <TableRow className="hover:bg-transparent">
-                <TableCell
-                  colSpan={MATRIX_ROLES.length + 1}
-                  className="pt-5 pb-1 text-sm font-semibold text-primary"
-                >
-                  {moduleLabel(module)}
-                </TableCell>
-              </TableRow>
-              {permissions.map((permission) => {
-                const locked = isPermissionLocked(permission)
-                return (
-                  <TableRow key={permission.permission_key}>
-                    <TableCell className="rounded-l-xl whitespace-normal">
-                      <div className="flex items-center gap-1.5 font-medium text-primary">
-                        {permission.name}
-                        {locked && (
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <span aria-label="Protected permission" />
-                              }
-                              className="text-muted-foreground"
-                            >
-                              <Icon icon="mingcute:lock-line" />
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              This permission is protected and can't be changed.
-                            </TooltipContent>
-                          </Tooltip>
-                        )}
-                      </div>
-                      {permission.description && (
-                        <p className="mt-0.5 max-w-md text-xs text-muted-foreground">
-                          {permission.description}
-                        </p>
-                      )}
-                    </TableCell>
-                    {MATRIX_ROLES.map((role) => (
-                      <TableCell
-                        key={role}
-                        className={cn(
-                          "text-center last:rounded-r-xl",
-                          isDirty(role, permission.permission_key) &&
-                            "bg-amber-50"
-                        )}
-                      >
-                        <Checkbox
-                          checked={valueFor(role, permission.permission_key)}
-                          disabled={locked || saveMutation.isPending}
-                          onCheckedChange={(checked) =>
-                            toggle(permission, role, checked === true)
-                          }
-                          aria-label={`${permission.name} for ${ROLE_LABELS[role]}`}
-                        />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                )
-              })}
-            </Fragment>
-          ))}
-        </TableBody>
-      </Table>
+      {/* The matrix needs room for every role; narrower, one role at a time. */}
+      <div className="@container">
+        <div className="hidden @2xl:block">
+          <RolePermissionsMatrix {...viewProps} />
+        </div>
+        <div className="@2xl:hidden">
+          <RolePermissionsList {...viewProps} />
+        </div>
+      </div>
 
       <PermissionAuditLog />
 
-      {changeCount > 0 && (
-        <div className="sticky bottom-0 z-10 flex animate-in items-center gap-3 rounded-2xl border bg-card px-4 py-3 shadow-card duration-200 fade-in slide-in-from-bottom-4">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <span className="size-1.5 shrink-0 rounded-full bg-amber-500" />
-              <span className="text-sm font-semibold text-primary">
-                {changeCount} unsaved {changeCount === 1 ? "change" : "changes"}
-              </span>
-            </div>
-            <p className="truncate text-xs text-muted-foreground">
-              For {dirtyRoles.map((role) => ROLE_LABELS[role]).join(", ")}
-            </p>
-          </div>
-          <Button
-            variant="ghost"
-            disabled={saveMutation.isPending}
-            onClick={() => setDraft({})}
-          >
-            <Icon icon="mingcute:back-2-line" />
-            Discard
-          </Button>
-          <Button disabled={saveMutation.isPending} onClick={onSaveClick}>
-            {saveMutation.isPending ? (
-              <Spinner />
-            ) : (
-              <Icon icon="mingcute:check-line" />
-            )}
-            Save changes
-          </Button>
-        </div>
-      )}
+      <PermissionSaveBar
+        changeCount={changeCount}
+        caption={`For ${dirtyRoles.map((role) => ROLE_LABELS[role]).join(", ")}`}
+        isSaving={saveMutation.isPending}
+        onDiscard={() => setDraft({})}
+        onSave={onSaveClick}
+      />
 
       <ConfirmDialog
         open={confirmOpen}

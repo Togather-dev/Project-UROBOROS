@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react"
 import { Icon } from "@iconify/react"
 
 import { ConfirmDialog } from "@/components/common/ConfirmDialog"
+import { ActionMenu, ActionMenuItem } from "@/components/common/action-menu"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -12,12 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import {
   Empty,
   EmptyContent,
@@ -31,13 +26,11 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+  IconTile,
+  ListCard,
+  ListCardRow,
+} from "@/features/configuration/components/list-card"
+import { LoadError } from "@/features/configuration/components/load-error"
 import {
   useCategories,
   useCreateCategory,
@@ -50,7 +43,7 @@ import { formatDateTime, fullName } from "@/lib/format"
 const MAX_NAME_LENGTH = 60
 
 export function CategoriesTab() {
-  const { data: categories = [], isLoading, isError } = useCategories()
+  const { data: categories = [], isLoading, isError, refetch } = useCategories()
   const deleteCategory = useDeleteCategory()
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Category | null>(null)
@@ -63,28 +56,34 @@ export function CategoriesTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
           Categories group events on the calendar.
+          {categories.length > 0 &&
+            ` ${categories.length} ${categories.length === 1 ? "category" : "categories"}.`}
         </p>
-        <Button onClick={openCreate}>
+        <Button onClick={openCreate} className="w-full sm:w-auto">
           <Icon icon="mingcute:add-line" />
           Add category
         </Button>
       </div>
 
       {isLoading ? (
-        <div className="flex flex-col gap-2">
+        <ListCard>
           {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-12 w-full" />
+            <ListCardRow key={i}>
+              <Skeleton className="size-10 rounded-xl" />
+              <div className="flex flex-1 flex-col gap-1.5">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-48" />
+              </div>
+            </ListCardRow>
           ))}
-        </div>
+        </ListCard>
       ) : isError ? (
-        <p className="rounded-xl border p-8 text-center text-sm text-destructive">
-          Unable to load categories.
-        </p>
+        <LoadError title="Couldn't load categories" onRetry={() => refetch()} />
       ) : categories.length === 0 ? (
-        <Empty className="border">
+        <Empty className="border border-brand-outline bg-white">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <Icon icon="mingcute:tag-line" />
@@ -101,64 +100,44 @@ export function CategoriesTab() {
           </EmptyContent>
         </Empty>
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="rounded-l-xl">Name</TableHead>
-              <TableHead>Created by</TableHead>
-              <TableHead>Created</TableHead>
-              <TableHead className="w-12 rounded-r-xl">
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {categories.map((category) => (
-              <TableRow key={category.id}>
-                <TableCell className="rounded-l-xl font-medium text-primary">
+        <ListCard>
+          {categories.map((category) => (
+            <ListCardRow key={category.id}>
+              <IconTile icon="mingcute:tag-line" />
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <p className="truncate font-medium text-primary">
                   {category.name}
-                </TableCell>
-                <TableCell>{fullName(category.creator, "Unknown")}</TableCell>
-                <TableCell className="text-muted-foreground">
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Added by {fullName(category.creator, "Unknown")} ·{" "}
                   {formatDateTime(category.created_at)}
-                </TableCell>
-                <TableCell className="rounded-r-xl">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label={`Actions for ${category.name}`}
-                        />
-                      }
-                    >
-                      <Icon icon="mingcute:more-2-fill" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setEditing(category)
-                          setFormOpen(true)
-                        }}
-                      >
-                        <Icon icon="mingcute:edit-2-line" />
-                        Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        variant="destructive"
-                        onClick={() => setDeleting(category)}
-                      >
-                        <Icon icon="mingcute:delete-2-line" />
-                        Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                </p>
+              </div>
+              <ActionMenu
+                label={`Manage ${category.name}`}
+                title="Manage category"
+                trigger="more"
+              >
+                <ActionMenuItem
+                  icon="mingcute:edit-2-line"
+                  title="Edit"
+                  description="Rename this category."
+                  onClick={() => {
+                    setEditing(category)
+                    setFormOpen(true)
+                  }}
+                />
+                <ActionMenuItem
+                  icon="mingcute:delete-2-line"
+                  title="Delete"
+                  description="Remove it from the list."
+                  destructive
+                  onClick={() => setDeleting(category)}
+                />
+              </ActionMenu>
+            </ListCardRow>
+          ))}
+        </ListCard>
       )}
 
       <CategoryFormDialog

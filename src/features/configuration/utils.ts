@@ -2,6 +2,8 @@ import type { UserRole } from "@/constants/roles"
 import type {
   PermissionDraft,
   RolePermission,
+  UserPermission,
+  UserPermissionDraft,
 } from "@/features/configuration/types/configuration.types"
 import { PERMISSIONS } from "@/features/permissions/constants"
 
@@ -76,14 +78,18 @@ function permissionRank(key: string) {
   return index === -1 ? PERMISSION_ORDER.length : index
 }
 
-export type PermissionModule = {
+type ModuleRow = { module: string; permission_key: string }
+
+export type PermissionModule<T extends ModuleRow = RolePermission> = {
   module: string
-  permissions: RolePermission[]
+  permissions: T[]
 }
 
 /** Groups rows by module, keeping the RPC's module order. */
-export function groupByModule(rows: RolePermission[]): PermissionModule[] {
-  const modules = new Map<string, RolePermission[]>()
+export function groupByModule<T extends ModuleRow>(
+  rows: T[]
+): PermissionModule<T>[] {
+  const modules = new Map<string, T[]>()
   rows.forEach((row) => {
     const list = modules.get(row.module) ?? []
     list.push(row)
@@ -101,4 +107,116 @@ export function groupByModule(rows: RolePermission[]): PermissionModule[] {
       )
       .map(({ permission }) => permission),
   }))
+}
+
+/** How many permissions a role has on, counting unsaved edits. */
+export function enabledCount(
+  modules: PermissionModule[],
+  role: UserRole,
+  valueFor: (role: UserRole, key: string) => boolean
+) {
+  return modules
+    .flatMap((module) => module.permissions)
+    .filter((permission) => valueFor(role, permission.permission_key)).length
+}
+
+// ---------------------------------------------------------------------------
+// Personal permissions (v2's `configuration/utils.ts`)
+//
+// The editor shows one switch per key: what the person ends up with. A setting
+// "just for them" exists only where it differs from the role, and Reset puts
+// the key back on the role. The draft holds `{ key: true | false | null }` for
+// keys whose pending override differs from the server; `null` = follow the role.
+// ---------------------------------------------------------------------------
+
+type OverrideRow = Pick<UserPermission, "permission_key" | "override_value">
+
+/** The override a key will have after saving: the draft's if it has one, else the server's. */
+export function pendingOverride(
+  permission: OverrideRow,
+  draft: UserPermissionDraft
+): boolean | null {
+  return permission.permission_key in draft
+    ? draft[permission.permission_key]
+    : permission.override_value
+}
+
+/** Stores `value` as the pending override, dropping the entry when it matches the server. */
+function withOverride(
+  draft: UserPermissionDraft,
+  permission: OverrideRow,
+  value: boolean | null
+): UserPermissionDraft {
+  const next = { ...draft }
+  if (value === permission.override_value)
+    delete next[permission.permission_key]
+  else next[permission.permission_key] = value
+  return next
+}
+
+/**
+ * Records flipping a person's switch to `value`. A saved setting that already
+ * says `value` is kept; otherwise matching the role means following the role
+ * again, and anything else becomes a personal setting.
+ */
+export function applySwitchChange(
+  draft: UserPermissionDraft,
+  permission: OverrideRow & Pick<UserPermission, "role_value">,
+  value: boolean
+): UserPermissionDraft {
+  if (permission.override_value === value) {
+    return withOverride(draft, permission, value)
+  }
+  return withOverride(
+    draft,
+    permission,
+    value === permission.role_value ? null : value
+  )
+}
+
+/** Puts one key back on the role default. */
+export function applyReset(
+  draft: UserPermissionDraft,
+  permission: OverrideRow
+): UserPermissionDraft {
+  return withOverride(draft, permission, null)
+}
+
+/** The draft that puts every key back on the role. */
+export function resetAllDraft(rows: UserPermission[]): UserPermissionDraft {
+  const draft: UserPermissionDraft = {}
+  rows.forEach((row) => {
+    if (row.is_user_overridable && row.override_value !== null) {
+      draft[row.permission_key] = null
+    }
+  })
+  return draft
+}
+
+/** The person's personal setting once the draft is saved; locked keys have none. */
+export function personalSetting(
+  permission: UserPermission,
+  draft: UserPermissionDraft
+) {
+  return permission.is_user_overridable
+    ? pendingOverride(permission, draft)
+    : null
+}
+
+/** What the person ends up with once the draft is saved. */
+export function effectiveValue(
+  permission: UserPermission,
+  draft: UserPermissionDraft
+) {
+  // Locked keys can't be overridden; the server's answer stands.
+  if (!permission.is_user_overridable) return permission.is_enabled
+  return pendingOverride(permission, draft) ?? permission.role_value
+}
+
+/** How many personal settings a person holds once the draft is saved. */
+export function countPersonalSettings(
+  rows: UserPermission[],
+  draft: UserPermissionDraft = {}
+) {
+  return rows.filter((row) => personalSetting(row, draft) !== null).length
 }

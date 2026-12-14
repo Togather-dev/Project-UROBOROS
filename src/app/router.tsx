@@ -6,6 +6,7 @@ import GuestPage from "@/components/guest-page"
 import MainLayout from "@/components/layout/main-layout"
 import AnnouncementsPage from "@/features/announcements/pages/announcements-page"
 import ConfigurationPage from "@/features/configuration/pages/configuration-page"
+import UserPermissionsPage from "@/features/configuration/pages/user-permissions-page"
 import MinistriesPage from "@/features/ministries/pages/ministries-page"
 import AnswerFormPage from "@/features/ministries/forms/pages/answer-form-page"
 import FormBuilderPage from "@/features/ministries/forms/pages/form-builder-page"
@@ -94,6 +95,10 @@ export const router = createBrowserRouter([
           {
             path: "/configuration",
             element: <ConfigurationPage />,
+          },
+          {
+            path: "/configuration/users/:userId",
+            element: <UserPermissionsPage />,
           },
           {
             // Requests moved into the Configuration Center.

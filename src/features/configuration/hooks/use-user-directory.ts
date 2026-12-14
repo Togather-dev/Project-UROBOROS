@@ -43,6 +43,10 @@ export function useUpdateUserRole() {
     onSettled: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: configurationKeys.users() }),
+        // A new role clears the settings made just for that person.
+        queryClient.invalidateQueries({
+          queryKey: configurationKeys.allUserPermissions(),
+        }),
         // Changing your own role changes your profile and permissions.
         queryClient.invalidateQueries({ queryKey: ["profile"] }),
         queryClient.invalidateQueries({ queryKey: permissionKeys.all }),

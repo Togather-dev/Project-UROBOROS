@@ -76,6 +76,10 @@ export function useSaveRolePermissions({
           queryKey: configurationKeys.allRolePermissions(),
         }),
         queryClient.invalidateQueries({ queryKey: configurationKeys.audit() }),
+        // A person's role values come from these.
+        queryClient.invalidateQueries({
+          queryKey: configurationKeys.allUserPermissions(),
+        }),
         // The signed-in user's own access may have changed too.
         queryClient.invalidateQueries({ queryKey: permissionKeys.all }),
       ])

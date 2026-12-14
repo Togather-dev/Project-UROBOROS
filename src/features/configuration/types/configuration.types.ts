@@ -4,6 +4,10 @@ import type {
   getPermissionAuditLogs,
   getRolePermissions,
 } from "@/features/configuration/services/role-permissions.service"
+import type {
+  getUserPermissionAuditLogs,
+  getUserPermissions,
+} from "@/features/configuration/services/user-permissions.service"
 import type { Tables } from "@/types/database"
 
 export type ConfigurationTab =
@@ -21,6 +25,42 @@ export type PermissionAuditLog = Awaited<
 
 /** Pending edits per role: only the cells that differ from the server. */
 export type PermissionDraft = Partial<Record<UserRole, Record<string, boolean>>>
+
+type UserPermissionRow = Awaited<ReturnType<typeof getUserPermissions>>[number]
+
+/**
+ * One permission for one person, from `get_user_permissions`. The generator
+ * types every column as non-null, but `override_value` is `null` when the
+ * person follows their role.
+ */
+export type UserPermission = Omit<UserPermissionRow, "override_value"> & {
+  override_value: boolean | null
+}
+
+type UserPermissionAuditRow = Awaited<
+  ReturnType<typeof getUserPermissionAuditLogs>
+>[number]
+
+/**
+ * One entry of a person's permission history. The settings are `null` for
+ * "follows the role", and the people columns are `null` once that user is
+ * deleted, which the generated types don't say.
+ */
+export type UserPermissionAuditLog = Omit<
+  UserPermissionAuditRow,
+  "old_setting" | "new_setting" | "changed_by" | "target_user_id"
+> & {
+  old_setting: boolean | null
+  new_setting: boolean | null
+  changed_by: string | null
+  target_user_id: string | null
+}
+
+/**
+ * Pending personal edits: `{ [permissionKey]: true | false | null }` for keys
+ * that differ from the server only. `null` means "follow the role".
+ */
+export type UserPermissionDraft = Record<string, boolean | null>
 
 /**
  * One row of `get_user_directory`. The RPC returns Json, so the columns are
