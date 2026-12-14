@@ -1,5 +1,6 @@
-import { useState, type ComponentType } from "react"
+import type { ComponentType } from "react"
 import { Icon } from "@iconify/react"
+import { useSearchParams } from "react-router-dom"
 
 import PageLayout from "@/components/layout/page-layout"
 import {
@@ -59,7 +60,17 @@ const TABS: TabDefinition[] = [
 export default function ConfigurationPage() {
   const { data: profile, isLoading: isProfileLoading } = useUser()
   const { can, isLoading: isPermissionsLoading } = usePermissionChecker()
-  const [selected, setSelected] = useState<ConfigurationTab>("permissions")
+  // In the URL so Profile's Management rows can open a given tab.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const selected = searchParams.get("tab")
+  const setSelected = (tab: ConfigurationTab) =>
+    setSearchParams(
+      (params) => {
+        params.set("tab", tab)
+        return params
+      },
+      { replace: true }
+    )
 
   const isAdmin = profile?.role === "admin"
   const visibleTabs = TABS.filter((tab) =>

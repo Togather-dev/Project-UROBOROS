@@ -1,8 +1,8 @@
 import { useState } from "react"
-import { NavLink } from "react-router-dom"
+import { Link, NavLink } from "react-router-dom"
 import { Icon } from "@iconify/react"
 import type { Profile } from "@/types/user.types"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { UserAvatar } from "@/components/common/UserAvatar"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/sheet"
 import { useLogout } from "@/features/auth/hooks/use-logout"
 import { useNavItems } from "@/components/layout/use-nav-items"
+import { fullName as formatFullName } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 interface SideBarProps {
@@ -82,6 +83,7 @@ export default function Sidebar({ user }: SideBarProps) {
                 user={user}
                 isSigningOut={isSigningOut}
                 onSignOut={() => signOut()}
+                onNavigate={() => setIsMobileNavOpen(false)}
               />
               <DevelopedBy />
             </SheetFooter>
@@ -176,19 +178,18 @@ interface ProfileMenuProps {
   user?: Profile
   isSigningOut: boolean
   onSignOut: () => void
+  /** Closes the mobile sheet when My Profile is chosen. */
+  onNavigate?: () => void
 }
 
-function ProfileMenu({ user, isSigningOut, onSignOut }: ProfileMenuProps) {
-  const fullName =
-    user?.full_name ||
-    [user?.first_name, user?.last_name].filter(Boolean).join(" ") ||
-    "User"
-  const initials = fullName
-    .split(" ")
-    .map((name) => name[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase()
+function ProfileMenu({
+  user,
+  isSigningOut,
+  onSignOut,
+  onNavigate,
+}: ProfileMenuProps) {
+  // First and last name, not `full_name`, which isn't kept in step on edits.
+  const fullName = formatFullName(user, "User")
   const role = user?.role
     ? user.role.charAt(0).toUpperCase() + user.role.slice(1)
     : "Member"
@@ -205,7 +206,7 @@ function ProfileMenu({ user, isSigningOut, onSignOut }: ProfileMenuProps) {
         }
         aria-label="Open profile menu"
       >
-        <ProfileAvatar user={user} fullName={fullName} initials={initials} />
+        <UserAvatar person={user} />
         <span className="min-w-0 flex-1 truncate text-left text-sm font-medium">
           {fullName}
         </span>
@@ -226,11 +227,7 @@ function ProfileMenu({ user, isSigningOut, onSignOut }: ProfileMenuProps) {
       >
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex items-center gap-3 p-2">
-            <ProfileAvatar
-              user={user}
-              fullName={fullName}
-              initials={initials}
-            />
+            <UserAvatar person={user} />
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold text-foreground">
                 {fullName}
@@ -242,6 +239,15 @@ function ProfileMenu({ user, isSigningOut, onSignOut }: ProfileMenuProps) {
           </DropdownMenuLabel>
 
           <DropdownMenuSeparator />
+
+          <DropdownMenuItem
+            className="cursor-pointer px-3 py-2"
+            render={<Link to="/profile" />}
+            onClick={onNavigate}
+          >
+            <Icon icon="mingcute:user-3-line" aria-hidden="true" />
+            <span>My Profile</span>
+          </DropdownMenuItem>
 
           <DropdownMenuItem
             variant="destructive"
@@ -261,24 +267,5 @@ function ProfileMenu({ user, isSigningOut, onSignOut }: ProfileMenuProps) {
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
-}
-
-interface ProfileAvatarProps {
-  user?: Profile
-  fullName: string
-  initials: string
-}
-
-function ProfileAvatar({ user, fullName, initials }: ProfileAvatarProps) {
-  return (
-    <Avatar>
-      {user?.profile_picture_url && (
-        <AvatarImage src={user.profile_picture_url} alt={fullName} />
-      )}
-      <AvatarFallback className="bg-primary/10 font-semibold text-primary">
-        {initials}
-      </AvatarFallback>
-    </Avatar>
   )
 }

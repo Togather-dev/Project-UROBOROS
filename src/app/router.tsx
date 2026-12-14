@@ -13,7 +13,10 @@ import FormResponsesPage from "@/features/ministries/forms/pages/form-responses-
 import NotFoundPage from "@/components/not-found-page"
 import VerifyEmailPage from "@/features/auth/pages/verify-email-page"
 import FeedbackPage from "@/features/auth/pages/feedback-page"
-import FeedbacksPage from "@/features/feedbacks/pages/feedbacks-page"
+import FeedbackInboxPage from "@/features/feedbacks/pages/feedback-inbox-page"
+import MySubmissionsPage from "@/features/feedbacks/pages/my-submissions-page"
+import ProfilePage from "@/features/profile/pages/profile-page"
+import FamilyPage from "@/features/profile/pages/family-page"
 import EventsPage from "@/features/events/pages/events-page"
 import EventFormPage from "@/features/events/pages/event-form-page"
 import SeriesEditPage from "@/features/events/pages/series-edit-page"
@@ -98,8 +101,25 @@ export const router = createBrowserRouter([
             element: <Navigate to="/configuration" replace />,
           },
           {
+            path: "/profile",
+            element: <ProfilePage />,
+          },
+          {
+            path: "/profile/family",
+            element: <FamilyPage />,
+          },
+          {
+            path: "/profile/submissions",
+            element: <MySubmissionsPage />,
+          },
+          {
+            path: "/profile/feedback-inbox",
+            element: <FeedbackInboxPage />,
+          },
+          {
+            // Feedback moved under Profile, as in v2.
             path: "/feedbacks",
-            element: <FeedbacksPage />,
+            element: <Navigate to="/profile/feedback-inbox" replace />,
           },
         ],
       },

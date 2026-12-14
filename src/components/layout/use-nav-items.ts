@@ -28,12 +28,6 @@ const BASE_ITEMS: NavItem[] = [
     icon: "mingcute:calendar-2-line",
     activeIcon: "mingcute:calendar-2-fill",
   },
-  {
-    label: "Feedbacks",
-    to: "/feedbacks",
-    icon: "mingcute:message-3-line",
-    activeIcon: "mingcute:message-3-fill",
-  },
 ]
 
 const CONFIGURATION_ITEM: NavItem = {
@@ -45,7 +39,8 @@ const CONFIGURATION_ITEM: NavItem = {
 
 /**
  * Sidebar links for the signed-in user. Configuration shows for admins and
- * for anyone granted one of its permissions.
+ * for anyone granted one of its permissions. Profile isn't listed: it opens
+ * from the avatar menu at the foot of the sidebar.
  */
 export function useNavItems(): NavItem[] {
   const { data: profile } = useUser()
