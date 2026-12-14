@@ -3208,6 +3208,7 @@ export type Database = {
           parishioner_id: string
         }[]
       }
+      get_dashboard_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       get_duplicate_name_groups: {
         Args: { p_page?: number; p_page_size?: number; p_search?: string }
         Returns: Json

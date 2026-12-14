@@ -9,7 +9,8 @@ export default function GuestPage() {
   }
 
   if (session) {
-    return <Navigate to="/announcements" replace />
+    // The dashboard sends anyone without `dashboard.view` to Announcements.
+    return <Navigate to="/dashboard" replace />
   }
 
   return <Outlet />

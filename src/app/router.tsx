@@ -5,6 +5,7 @@ import ProtectedPage from "@/components/protected-page"
 import GuestPage from "@/components/guest-page"
 import MainLayout from "@/components/layout/main-layout"
 import AnnouncementsPage from "@/features/announcements/pages/announcements-page"
+import DashboardPage from "@/features/dashboard/pages/dashboard-page"
 import ConfigurationPage from "@/features/configuration/pages/configuration-page"
 import UserPermissionsPage from "@/features/configuration/pages/user-permissions-page"
 import MinistriesPage from "@/features/ministries/pages/ministries-page"
@@ -47,6 +48,11 @@ export const router = createBrowserRouter([
       {
         element: <MainLayout />,
         children: [
+          {
+            // Leaders only; everyone else is sent on to Announcements.
+            path: "/dashboard",
+            element: <DashboardPage />,
+          },
           {
             path: "/announcements",
             element: <AnnouncementsPage />,

@@ -3,6 +3,7 @@
  * of truth; this is a typo guard for `useHasPermission`.
  */
 export const PERMISSIONS = {
+  viewDashboard: "dashboard.view",
   manageRoles: "configuration.manage_roles",
   managePermissions: "configuration.manage_permissions",
   createAnnouncements: "announcements.create",

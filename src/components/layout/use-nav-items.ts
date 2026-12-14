@@ -1,5 +1,11 @@
-import { CONFIGURATION_PERMISSIONS } from "@/features/permissions/constants"
-import { useCanAny } from "@/features/permissions/hooks/use-permissions"
+import {
+  CONFIGURATION_PERMISSIONS,
+  PERMISSIONS,
+} from "@/features/permissions/constants"
+import {
+  useCanAny,
+  useHasPermission,
+} from "@/features/permissions/hooks/use-permissions"
 import { useUser } from "@/hooks/useUser"
 
 export type NavItem = {
@@ -7,6 +13,13 @@ export type NavItem = {
   to: string
   icon: string
   activeIcon: string
+}
+
+const DASHBOARD_ITEM: NavItem = {
+  label: "Dashboard",
+  to: "/dashboard",
+  icon: "mingcute:home-4-line",
+  activeIcon: "mingcute:home-4-fill",
 }
 
 const BASE_ITEMS: NavItem[] = [
@@ -38,14 +51,20 @@ const CONFIGURATION_ITEM: NavItem = {
 }
 
 /**
- * Sidebar links for the signed-in user. Configuration shows for admins and
- * for anyone granted one of its permissions. Profile isn't listed: it opens
- * from the avatar menu at the foot of the sidebar.
+ * Sidebar links for the signed-in user. Dashboard leads for holders of
+ * `dashboard.view`. Configuration shows for admins and for anyone granted one
+ * of its permissions. Profile isn't listed: it opens from the avatar menu at
+ * the foot of the sidebar.
  */
 export function useNavItems(): NavItem[] {
   const { data: profile } = useUser()
+  const canViewDashboard = useHasPermission(PERMISSIONS.viewDashboard)
   const canConfigure = useCanAny(CONFIGURATION_PERMISSIONS)
   const showConfiguration = profile?.role === "admin" || canConfigure
 
-  return showConfiguration ? [...BASE_ITEMS, CONFIGURATION_ITEM] : BASE_ITEMS
+  return [
+    ...(canViewDashboard ? [DASHBOARD_ITEM] : []),
+    ...BASE_ITEMS,
+    ...(showConfiguration ? [CONFIGURATION_ITEM] : []),
+  ]
 }
