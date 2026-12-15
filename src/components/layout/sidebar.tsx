@@ -23,6 +23,10 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { useLogout } from "@/features/auth/hooks/use-logout"
+import {
+  MobileNotificationsButton,
+  SidebarNotificationsButton,
+} from "@/features/notifications/components/notifications-button"
 import { useNavItems } from "@/components/layout/use-nav-items"
 import { fullName as formatFullName } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -46,49 +50,53 @@ export default function Sidebar({ user }: SideBarProps) {
           <p className="truncate text-lg font-bold text-primary">{`${user?.first_name} ${user?.last_name}`}</p>
         </div>
 
-        <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
-          <SheetTrigger
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-lg"
-                className="ml-2 text-primary"
+        <div className="ml-2 flex shrink-0 items-center gap-1">
+          <MobileNotificationsButton />
+
+          <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
+            <SheetTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-lg"
+                  className="text-primary"
+                />
+              }
+            >
+              <Icon
+                icon="mingcute:menu-line"
+                aria-hidden="true"
+                className="size-5"
               />
-            }
-          >
-            <Icon
-              icon="mingcute:menu-line"
-              aria-hidden="true"
-              className="size-5"
-            />
-            <span className="sr-only">Open navigation menu</span>
-          </SheetTrigger>
+              <span className="sr-only">Open navigation menu</span>
+            </SheetTrigger>
 
-          <SheetContent side="right">
-            <SheetHeader className="pr-12">
-              <SheetTitle className="sr-only">Navigation</SheetTitle>
-              <SheetDescription className="sr-only">
-                Choose a page to visit.
-              </SheetDescription>
-            </SheetHeader>
+            <SheetContent side="right">
+              <SheetHeader className="pr-12">
+                <SheetTitle className="sr-only">Navigation</SheetTitle>
+                <SheetDescription className="sr-only">
+                  Choose a page to visit.
+                </SheetDescription>
+              </SheetHeader>
 
-            <Navigation
-              className="flex flex-1 flex-col gap-2 px-4"
-              onNavigate={() => setIsMobileNavOpen(false)}
-            />
-
-            <SheetFooter>
-              <ProfileMenu
-                user={user}
-                isSigningOut={isSigningOut}
-                onSignOut={() => signOut()}
+              <Navigation
+                className="flex flex-1 flex-col gap-2 px-4"
                 onNavigate={() => setIsMobileNavOpen(false)}
               />
-              <DevelopedBy />
-            </SheetFooter>
-          </SheetContent>
-        </Sheet>
+
+              <SheetFooter>
+                <ProfileMenu
+                  user={user}
+                  isSigningOut={isSigningOut}
+                  onSignOut={() => signOut()}
+                  onNavigate={() => setIsMobileNavOpen(false)}
+                />
+                <DevelopedBy />
+              </SheetFooter>
+            </SheetContent>
+          </Sheet>
+        </div>
       </div>
 
       {/* Desktop sidebar */}
@@ -99,6 +107,8 @@ export default function Sidebar({ user }: SideBarProps) {
         </div>
 
         <Navigation className="mt-16 flex flex-1 flex-col gap-2" />
+
+        <SidebarNotificationsButton />
 
         <ProfileMenu
           user={user}

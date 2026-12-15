@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "@/components/ui/toast"
 import { useAuth } from "@/features/auth/hooks/use-auth"
 import { eventKeys } from "@/features/events/hooks/events-keys"
+import { notificationKeys } from "@/features/notifications/hooks/notification-keys"
 import { familyKeys } from "@/features/profile/hooks/profile-keys"
 import {
   addChild,
@@ -59,6 +60,8 @@ function useFamilyMutation<TInput>(
       queryClient.invalidateQueries({ queryKey: familyKeys.all })
       // Event registration lists the household too.
       queryClient.invalidateQueries({ queryKey: eventKeys.all })
+      // Answering an invitation deletes its notification server-side.
+      queryClient.invalidateQueries({ queryKey: notificationKeys.all })
       toast.add({
         type: "success",
         description: typeof success === "string" ? success : success(input),
