@@ -14,6 +14,11 @@ interface DashboardCardProps {
   action?: ReactNode
   /** The section's anchor, for the headline tiles to scroll to. */
   id?: string
+  /**
+   * When a tile opens the section, light up the items inside rather than the
+   * card: they style themselves with `group-data-[spotlight]/section:`.
+   */
+  highlightItems?: boolean
   children: ReactNode
   className?: string
 }
@@ -26,17 +31,23 @@ export function DashboardCard({
   count,
   action,
   id,
+  highlightItems = false,
   children,
   className,
 }: DashboardCardProps) {
   const headingId = useId()
 
   return (
+    // Focusable so a tile can move focus here; `data-spotlight` comes from
+    // `openSection` for a moment after a tile is clicked.
     <section
       id={id}
+      tabIndex={-1}
       aria-labelledby={headingId}
       className={cn(
-        "flex min-w-0 scroll-mt-4 flex-col gap-4 rounded-3xl border border-brand-outline bg-white p-4 transition-shadow duration-300 hover:shadow-card md:p-5",
+        "group/section flex min-w-0 scroll-mt-4 flex-col gap-4 rounded-3xl border border-brand-outline bg-white p-4 transition-all duration-300 outline-none hover:shadow-card md:p-5",
+        !highlightItems &&
+          "data-[spotlight]:border-primary data-[spotlight]:ring-4 data-[spotlight]:ring-primary/20",
         className
       )}
     >

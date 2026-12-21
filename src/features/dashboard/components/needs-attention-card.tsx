@@ -50,6 +50,7 @@ export function NeedsAttentionCard({
       icon="mingcute:list-check-line"
       count={attentionTotal(rows)}
       subtitle={rows.length > 0 ? "Most urgent first" : "Everything is in hand"}
+      highlightItems
       className={className}
     >
       {rows.length === 0 ? (
@@ -95,27 +96,23 @@ function AttentionItem({ row }: { row: AttentionRow }) {
       >
         {row.count}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="flex items-start gap-1.5 text-base leading-snug font-semibold text-foreground">
-          <Icon
-            icon={row.icon}
-            className="mt-0.5 size-4 shrink-0 text-primary"
-            aria-hidden
-          />
-          <span>
-            <span className="sr-only">{row.count} </span>
-            {row.title}
-          </span>
+      <span className="flex min-w-0 flex-1 items-start gap-1.5 text-base leading-snug font-semibold text-foreground">
+        <Icon
+          icon={row.icon}
+          className="mt-0.5 size-4 shrink-0 text-primary"
+          aria-hidden
+        />
+        <span>
+          <span className="sr-only">{row.count} </span>
+          {row.title}
         </span>
-        {row.detail && (
-          <span className="text-sm text-muted-foreground">{row.detail}</span>
-        )}
       </span>
     </>
   )
 
+  // Lights up for a moment when the To do tile opens the section.
   const frame = cn(
-    "rounded-2xl border border-l-4 border-brand-outline bg-white",
+    "rounded-2xl border border-l-4 border-brand-outline bg-white transition-all duration-300 group-data-[spotlight]/section:bg-brand-surface group-data-[spotlight]/section:ring-3 group-data-[spotlight]/section:ring-primary/30",
     tone.accent
   )
 

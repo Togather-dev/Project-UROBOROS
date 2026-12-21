@@ -50,11 +50,6 @@ export function briefing(eventsThisWeek: number, waiting: number) {
   return `${events} · ${tasks}`
 }
 
-/** "3 days" since a timestamp, for "oldest waiting 3 days". */
-export function waitingFor(timestamp: string) {
-  return formatDistanceToNowStrict(new Date(timestamp))
-}
-
 /** "today", "tomorrow" or "in 3 days" until a timestamp. */
 export function closesIn(timestamp: string, now = new Date()) {
   const days = differenceInCalendarDays(new Date(timestamp), now)
@@ -188,7 +183,6 @@ export type AttentionRow = {
   count: number
   /** The words after the count: "events this week have no volunteer". */
   title: string
-  detail?: string
   /** Where the row itself leads, for rows without a list. */
   to?: string
   links?: AttentionLink[]
@@ -278,9 +272,6 @@ export function buildAttentionRows(
       tone: "inbox",
       count: feedback.waiting,
       title: "feedback awaiting a reply",
-      detail: feedback.oldest_at
-        ? `Oldest waiting ${waitingFor(feedback.oldest_at)}`
-        : undefined,
       to: `${INBOX_PATH}?tab=feedback`,
     })
   }
@@ -295,9 +286,6 @@ export function buildAttentionRows(
         "feature request to review",
         "feature requests to review"
       ),
-      detail: requests.oldest_at
-        ? `Oldest waiting ${waitingFor(requests.oldest_at)}`
-        : undefined,
       to: `${INBOX_PATH}?tab=feature_request`,
     })
   }
@@ -351,20 +339,39 @@ export function buildAttentionRows(
 export const attentionTotal = (rows: AttentionRow[]) =>
   rows.reduce((total, row) => total + row.count, 0)
 
-/** When the longest-waiting feedback or feature request came in. */
-export function oldestWaiting(attention: DashboardAttention) {
-  const dates = [attention.feedback, attention.feature_requests]
-    .filter((item) => item && item.waiting > 0)
-    .flatMap((item) => (item?.oldest_at ? [item.oldest_at] : []))
-    .sort()
-  return dates[0] ?? null
-}
+/** How many of them are due this week: the rows in the urgent tone. */
+export const urgentTotal = (rows: AttentionRow[]) =>
+  attentionTotal(rows.filter((row) => row.tone === "urgent"))
 
-/** Scrolls a dashboard section into view, gently unless motion is reduced. */
-export function scrollToSection(id: string) {
+/** How long a section stays highlighted after a tile opens it. */
+const SPOTLIGHT_MS = 2000
+let spotlightTimer: number | undefined
+
+/**
+ * Opens a dashboard section from a headline tile: scrolls to it (gently
+ * unless motion is reduced), moves focus there, and sets `data-spotlight` on
+ * it for a moment so the card or its rows can light up.
+ */
+export function openSection(id: string) {
+  const section = document.getElementById(id)
+  if (!section) return
+
+  // A quick click on another tile leaves only the newest section lit.
+  window.clearTimeout(spotlightTimer)
+  document
+    .querySelectorAll("[data-spotlight]")
+    .forEach((element) => element.removeAttribute("data-spotlight"))
+
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  document.getElementById(id)?.scrollIntoView({
+  section.scrollIntoView({
     behavior: reduce ? "auto" : "smooth",
     block: "start",
   })
+  section.focus({ preventScroll: true })
+
+  section.setAttribute("data-spotlight", "")
+  spotlightTimer = window.setTimeout(
+    () => section.removeAttribute("data-spotlight"),
+    SPOTLIGHT_MS
+  )
 }

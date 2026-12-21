@@ -4,13 +4,11 @@ import { Icon } from "@iconify/react"
 import type { DashboardSummary } from "@/features/dashboard/types/dashboard.types"
 import {
   attentionTotal,
-  oldestWaiting,
+  openSection,
   percentChange,
-  plural,
   readinessIssues,
-  scrollToSection,
   showUpRate,
-  waitingFor,
+  urgentTotal,
   type AttentionRow,
 } from "@/features/dashboard/utils/dashboard.utils"
 import { cn } from "@/lib/utils"
@@ -23,7 +21,7 @@ interface HeadlineTilesProps {
 
 /**
  * Four figures that overlap the hero's bottom edge. Each opens the section
- * that explains it.
+ * that explains it and highlights it for a moment.
  */
 export function HeadlineTiles({
   summary,
@@ -36,7 +34,7 @@ export function HeadlineTiles({
     (event) => readinessIssues(event).length > 0
   ).length
   const waiting = attentionTotal(rows)
-  const oldest = oldestWaiting(summary.attention)
+  const urgent = urgentTotal(rows)
   const change = percentChange(pulse.present_30d, pulse.present_prev_30d)
   const rate = showUpRate(pulse.present_90d, pulse.registered_90d)
 
@@ -69,7 +67,7 @@ export function HeadlineTiles({
       />
       <Tile
         icon="mingcute:list-check-line"
-        label="Waiting for you"
+        label="To do"
         value={waiting}
         target="attention"
         footnote={
@@ -77,10 +75,12 @@ export function HeadlineTiles({
             <Chip tone="good" icon="mingcute:check-circle-line">
               All caught up
             </Chip>
-          ) : oldest ? (
-            `Oldest waiting ${waitingFor(oldest)}`
+          ) : urgent > 0 ? (
+            <Chip tone="warning" icon="mingcute:warning-line">
+              {urgent} due this week
+            </Chip>
           ) : (
-            `Across ${plural(rows.length, "list")}`
+            "Nothing urgent"
           )
         }
       />
@@ -152,7 +152,7 @@ function Tile({ icon, label, value, footnote, target, aside }: TileProps) {
     <li className="min-w-0">
       <button
         type="button"
-        onClick={() => scrollToSection(target)}
+        onClick={() => openSection(target)}
         className="group flex h-full w-full flex-col gap-2 rounded-2xl border border-brand-outline bg-white p-3 text-left shadow-card transition-all duration-300 outline-none hover:-translate-y-0.5 hover:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50 md:p-4"
       >
         <span className="flex items-center justify-between gap-2">
