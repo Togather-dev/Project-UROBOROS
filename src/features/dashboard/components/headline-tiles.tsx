@@ -1,9 +1,11 @@
 import type { ReactNode } from "react"
 import { Icon } from "@iconify/react"
 
+import { StatusPill } from "@/features/dashboard/components/status-pill"
 import type { DashboardSummary } from "@/features/dashboard/types/dashboard.types"
 import {
   attentionTotal,
+  CLICKABLE_CARD,
   openSection,
   percentChange,
   readinessIssues,
@@ -33,7 +35,7 @@ export function HeadlineTiles({
   const needCare = active.filter(
     (event) => readinessIssues(event).length > 0
   ).length
-  const waiting = attentionTotal(rows)
+  const toDo = attentionTotal(rows)
   const urgent = urgentTotal(rows)
   const change = percentChange(pulse.present_30d, pulse.present_prev_30d)
   const rate = showUpRate(pulse.present_90d, pulse.registered_90d)
@@ -53,13 +55,13 @@ export function HeadlineTiles({
         target="week"
         footnote={
           needCare > 0 ? (
-            <Chip tone="warning" icon="mingcute:warning-line">
-              {needCare} need attention
-            </Chip>
+            <StatusPill tone="warning" icon="mingcute:warning-line">
+              {needCare} {needCare === 1 ? "needs" : "need"} attention
+            </StatusPill>
           ) : active.length > 0 ? (
-            <Chip tone="good" icon="mingcute:check-circle-line">
+            <StatusPill tone="neutral" icon="mingcute:check-circle-line">
               All ready
-            </Chip>
+            </StatusPill>
           ) : (
             "Nothing planned"
           )
@@ -68,17 +70,17 @@ export function HeadlineTiles({
       <Tile
         icon="mingcute:list-check-line"
         label="To do"
-        value={waiting}
+        value={toDo}
         target="attention"
         footnote={
-          waiting === 0 ? (
-            <Chip tone="good" icon="mingcute:check-circle-line">
+          toDo === 0 ? (
+            <StatusPill tone="neutral" icon="mingcute:check-circle-line">
               All caught up
-            </Chip>
+            </StatusPill>
           ) : urgent > 0 ? (
-            <Chip tone="warning" icon="mingcute:warning-line">
+            <StatusPill tone="warning" icon="mingcute:warning-line">
               {urgent} due this week
-            </Chip>
+            </StatusPill>
           ) : (
             "Nothing urgent"
           )
@@ -96,8 +98,8 @@ export function HeadlineTiles({
           ) : change === 0 ? (
             "Same as the 30 days before"
           ) : (
-            <Chip
-              tone={change > 0 ? "good" : "warning"}
+            <StatusPill
+              tone="neutral"
               icon={
                 change > 0
                   ? "mingcute:arrow-up-line"
@@ -105,7 +107,7 @@ export function HeadlineTiles({
               }
             >
               {change > 0 ? "Up" : "Down"} {Math.abs(change)}%
-            </Chip>
+            </StatusPill>
           )
         }
       />
@@ -153,7 +155,10 @@ function Tile({ icon, label, value, footnote, target, aside }: TileProps) {
       <button
         type="button"
         onClick={() => openSection(target)}
-        className="group flex h-full w-full flex-col gap-2 rounded-2xl border border-brand-outline bg-white p-3 text-left shadow-card transition-all duration-300 outline-none hover:-translate-y-0.5 hover:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50 md:p-4"
+        className={cn(
+          "flex h-full w-full flex-col gap-2 rounded-2xl border border-brand-outline bg-white p-3 text-left shadow-card md:p-4",
+          CLICKABLE_CARD
+        )}
       >
         <span className="flex items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-2">
@@ -179,31 +184,6 @@ function Tile({ icon, label, value, footnote, target, aside }: TileProps) {
         </span>
       </button>
     </li>
-  )
-}
-
-/** A word-and-icon chip in a status colour: good or warning. */
-function Chip({
-  tone,
-  icon,
-  children,
-}: {
-  tone: "good" | "warning"
-  icon: string
-  children: ReactNode
-}) {
-  return (
-    <span
-      className={cn(
-        "inline-flex h-6 items-center gap-1 rounded-full px-2 text-sm font-semibold ring-1",
-        tone === "good"
-          ? "bg-emerald-50 text-emerald-800 ring-emerald-200"
-          : "bg-amber-50 text-amber-800 ring-amber-200"
-      )}
-    >
-      <Icon icon={icon} className="size-4 shrink-0" aria-hidden />
-      {children}
-    </span>
   )
 }
 

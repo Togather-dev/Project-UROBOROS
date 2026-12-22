@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "@/components/ui/toast"
 import { announcementKeys } from "@/features/announcements/hooks/announcement-keys"
 import { useAuth } from "@/features/auth/hooks/use-auth"
+import { dashboardKeys } from "@/features/dashboard/hooks/dashboard-keys"
 import { ministryKeys } from "@/features/ministries/hooks/ministries-keys"
 import { useCoordinatedMinistries } from "@/features/ministries/hooks/use-ministry-access"
 import {
@@ -127,10 +128,17 @@ export function useCoordinatorCandidates(enabled = true) {
   })
 }
 
-/** Refreshes every ministry query: lists, counts, coordinators, groups. */
+/**
+ * Refreshes every ministry query: lists, counts, coordinators, groups. The
+ * dashboard lists ministries without a coordinator, so it is refreshed too.
+ */
 function useInvalidateMinistries() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: ministryKeys.all })
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ministryKeys.all }),
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
+    ])
 }
 
 export function useCreateMinistry() {

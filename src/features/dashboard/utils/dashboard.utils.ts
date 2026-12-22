@@ -2,6 +2,7 @@ import { differenceInCalendarDays, formatDistanceToNowStrict } from "date-fns"
 
 import type {
   DashboardAttention,
+  DashboardMinistry,
   DashboardMonth,
   DashboardScope,
   DashboardWeekEvent,
@@ -38,15 +39,12 @@ export function plural(count: number, one: string, many = `${one}s`) {
 }
 
 /** The one-line briefing under the greeting. */
-export function briefing(eventsThisWeek: number, waiting: number) {
+export function briefing(eventsThisWeek: number, toDo: number) {
   const events =
     eventsThisWeek === 0
       ? "No events this week"
       : `${plural(eventsThisWeek, "event")} this week`
-  const tasks =
-    waiting === 0
-      ? "all caught up"
-      : `${plural(waiting, "thing")} waiting for you`
+  const tasks = toDo === 0 ? "all caught up" : `${plural(toDo, "thing")} to do`
   return `${events} · ${tasks}`
 }
 
@@ -116,58 +114,47 @@ export function readinessIssues(event: DashboardWeekEvent): ReadinessIssue[] {
   return issues
 }
 
-export type EventStatus = "ready" | "cancelled" | ReadinessIssue
+export type EventStatus = "cancelled" | ReadinessIssue
 
 /**
- * The pills an event card shows: Cancelled, its readiness issues, or Ready.
- * An event that takes no attendance gets no pill.
+ * The pills an event card shows: Cancelled, or what still needs doing. An
+ * event with nothing to do gets no pill.
  */
 export function eventStatuses(event: DashboardWeekEvent): EventStatus[] {
-  if (event.cancelled) return ["cancelled"]
-  if (!event.requires_attendance) return []
-  const issues = readinessIssues(event)
-  return issues.length > 0 ? issues : ["ready"]
+  return event.cancelled ? ["cancelled"] : readinessIssues(event)
 }
 
 /**
- * Status colours, reserved for state and always shown with an icon and a
- * word: ready (good), the readiness issues (warning) and cancelled.
+ * The dashboard is brown on beige. Colour is kept for two things: amber where
+ * something needs doing, and red for a cancelled event.
  */
+export type PillTone = "neutral" | "warning" | "cancelled"
+
+/** Each status as a pill: always an icon and a word, never colour alone. */
 export const STATUS_STYLES: Record<
   EventStatus,
-  { label: string; icon: string; className: string }
+  { label: string; icon: string; tone: PillTone }
 > = {
-  ready: {
-    label: "Ready",
-    icon: "mingcute:check-circle-line",
-    className: "bg-emerald-50 text-emerald-800 ring-emerald-200",
-  },
   "no-volunteer": {
     label: "No volunteer",
     icon: "mingcute:warning-line",
-    className: "bg-amber-50 text-amber-800 ring-amber-200",
+    tone: "warning",
   },
   "no-registrations": {
     label: "No registrations",
     icon: "mingcute:warning-line",
-    className: "bg-amber-50 text-amber-800 ring-amber-200",
+    tone: "warning",
   },
   cancelled: {
     label: "Cancelled",
     icon: "mingcute:close-circle-line",
-    className: "bg-destructive/10 text-destructive ring-destructive/20",
+    tone: "cancelled",
   },
 }
 
 // ---------------------------------------------------------------------------
-// Needs your attention
+// To do
 // ---------------------------------------------------------------------------
-
-/**
- * urgent: due this week (amber); inbox: people waiting on a reply (brown);
- * housekeeping: tidy-ups with no deadline (beige).
- */
-export type AttentionTone = "urgent" | "inbox" | "housekeeping"
 
 export type AttentionLink = {
   key: string
@@ -179,7 +166,8 @@ export type AttentionLink = {
 export type AttentionRow = {
   key: string
   icon: string
-  tone: AttentionTone
+  /** Due this week, so its count is amber. */
+  urgent?: boolean
   count: number
   /** The words after the count: "events this week have no volunteer". */
   title: string
@@ -188,6 +176,8 @@ export type AttentionRow = {
   links?: AttentionLink[]
   /** Where "and N more" leads; without it the whole list is shown. */
   moreTo?: string
+  /** Ministries to give a coordinator right here, instead of links. */
+  ministries?: DashboardMinistry[]
 }
 
 const INBOX_PATH = "/profile/feedback-inbox"
@@ -231,7 +221,7 @@ export function buildAttentionRows(
     rows.push({
       key: issue,
       icon,
-      tone: "urgent",
+      urgent: true,
       count: events.length,
       title: words(events.length, one, many),
       links: events.map((event) => {
@@ -252,7 +242,7 @@ export function buildAttentionRows(
     rows.push({
       key: "forms-closing",
       icon: "mingcute:time-line",
-      tone: "urgent",
+      urgent: true,
       count: closing.length,
       title: words(closing.length, "form closes soon", "forms close soon"),
       links: closing.map((form) => ({
@@ -269,7 +259,6 @@ export function buildAttentionRows(
     rows.push({
       key: "feedback",
       icon: "mingcute:chat-3-line",
-      tone: "inbox",
       count: feedback.waiting,
       title: "feedback awaiting a reply",
       to: `${INBOX_PATH}?tab=feedback`,
@@ -279,7 +268,6 @@ export function buildAttentionRows(
     rows.push({
       key: "feature-requests",
       icon: "mingcute:send-plane-line",
-      tone: "inbox",
       count: requests.waiting,
       title: words(
         requests.waiting,
@@ -295,7 +283,6 @@ export function buildAttentionRows(
     rows.push({
       key: "stale-drafts",
       icon: "mingcute:edit-2-line",
-      tone: "housekeeping",
       count: drafts.length,
       title: words(
         drafts.length,
@@ -316,32 +303,30 @@ export function buildAttentionRows(
     rows.push({
       key: "ministries-without-coordinator",
       icon: "mingcute:church-line",
-      tone: "housekeeping",
       count: ministries.length,
       title: words(
         ministries.length,
         "ministry without a coordinator",
         "ministries without a coordinator"
       ),
-      links: ministries.map((ministry) => ({
-        key: ministry.id,
-        label: ministry.name,
-        to: `/ministries?ministryId=${ministry.id}`,
-      })),
-      moreTo: "/ministries",
+      ministries,
     })
   }
 
   return rows
 }
 
-/** How many things are waiting, across every row. */
+/** How many things there are to do, across every row. */
 export const attentionTotal = (rows: AttentionRow[]) =>
   rows.reduce((total, row) => total + row.count, 0)
 
-/** How many of them are due this week: the rows in the urgent tone. */
+/** How many of them are due this week. */
 export const urgentTotal = (rows: AttentionRow[]) =>
-  attentionTotal(rows.filter((row) => row.tone === "urgent"))
+  attentionTotal(rows.filter((row) => row.urgent))
+
+/** Every card that opens something answers the pointer and focus alike. */
+export const CLICKABLE_CARD =
+  "transition-all duration-200 outline-none hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-card focus-visible:ring-3 focus-visible:ring-ring/50"
 
 /** How long a section stays highlighted after a tile opens it. */
 const SPOTLIGHT_MS = 2000

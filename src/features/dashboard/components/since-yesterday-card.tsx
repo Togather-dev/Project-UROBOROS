@@ -87,16 +87,16 @@ export function SinceYesterdayCard({
             className="flex min-h-12 items-center gap-3 py-2 first:pt-0 last:pb-0"
           >
             <span
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-surface text-primary ring-1 ring-brand-outline"
+              className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-tint text-primary"
               aria-hidden
             >
-              <Icon icon={counter.icon} className="size-4" />
+              <Icon icon={counter.icon} className="size-5" />
             </span>
             <span className="flex-1 text-base text-foreground">
               {counter.label}
             </span>
             {counter.value > 0 ? (
-              <span className="inline-flex h-7 items-center rounded-full bg-emerald-50 px-2.5 text-base font-bold text-emerald-800 tabular-nums ring-1 ring-emerald-200">
+              <span className="inline-flex h-7 items-center rounded-full bg-brand-surface px-2.5 text-base font-bold text-primary tabular-nums ring-1 ring-brand-outline">
                 +{counter.value}
               </span>
             ) : (

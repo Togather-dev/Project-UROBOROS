@@ -8,7 +8,7 @@ interface DashboardCardProps {
   icon: string
   /** One quiet line under the title. */
   subtitle?: ReactNode
-  /** A count beside the title, e.g. how many things are waiting. */
+  /** A count beside the title, e.g. how many things there are to do. */
   count?: number
   /** A link or button at the end of the header, e.g. "See all". */
   action?: ReactNode
@@ -45,7 +45,7 @@ export function DashboardCard({
       tabIndex={-1}
       aria-labelledby={headingId}
       className={cn(
-        "group/section flex min-w-0 scroll-mt-4 flex-col gap-4 rounded-3xl border border-brand-outline bg-white p-4 transition-all duration-300 outline-none hover:shadow-card md:p-5",
+        "group/section flex min-w-0 scroll-mt-4 flex-col gap-4 rounded-3xl border border-brand-outline bg-white p-4 transition-all duration-300 outline-none md:p-5",
         !highlightItems &&
           "data-[spotlight]:border-primary data-[spotlight]:ring-4 data-[spotlight]:ring-primary/20",
         className

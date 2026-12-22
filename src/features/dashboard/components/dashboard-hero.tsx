@@ -9,7 +9,7 @@ interface DashboardHeroProps {
   greeting: string
   /** "Monday 14 December". */
   date: string
-  /** "4 events this week · 6 things waiting for you"; omitted while loading. */
+  /** "4 events this week · 6 things to do"; omitted while loading. */
   briefing?: string
   /** A coordinator's ministries; empty for the whole parish. */
   chips?: string[]

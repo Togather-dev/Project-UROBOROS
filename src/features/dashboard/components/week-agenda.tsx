@@ -5,9 +5,11 @@ import { Link } from "react-router-dom"
 import CartoonizedChurch from "@/assets/images/CartoonizedChurch.png"
 import { Button } from "@/components/ui/button"
 import { DashboardCard } from "@/features/dashboard/components/dashboard-card"
+import { StatusPill } from "@/features/dashboard/components/status-pill"
 import { WeekStrip } from "@/features/dashboard/components/week-strip"
 import type { DashboardWeekEvent } from "@/features/dashboard/types/dashboard.types"
 import {
+  CLICKABLE_CARD,
   eventStatuses,
   plural,
   STATUS_STYLES,
@@ -47,13 +49,15 @@ export function WeekAgenda({
     ? events.filter((event) => event.date === selected)
     : events.slice(0, MAX_ROWS)
   const hidden = selected ? 0 : events.length - visible.length
+  // As the Events this week tile counts them.
+  const active = events.filter((event) => !event.cancelled)
 
   return (
     <DashboardCard
       id={id}
       title="Today & this week"
       icon="mingcute:calendar-2-line"
-      subtitle={`${plural(events.length, "event")} in the next 7 days`}
+      subtitle={`${plural(active.length, "event")} in the next 7 days`}
       className={className}
       action={
         events.length > 0 && (
@@ -151,8 +155,10 @@ function EventCard({ event }: { event: DashboardWeekEvent }) {
       to={eventPaths.event(event)}
       className={cn(
         // Phones stack the card so the counts and pills get the full width;
-        // from sm the time sits in a block on the left.
-        "group flex flex-col gap-2 rounded-2xl border border-brand-outline bg-white p-3 transition-all duration-200 outline-none hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-card focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-18 sm:flex-row sm:items-center sm:gap-3 sm:p-2.5 sm:pr-3",
+        // from sm the time sits in a block on the left. The minimum heights fit
+        // a pill, so every card is as tall with or without one.
+        "group flex min-h-35.5 flex-col gap-2 rounded-2xl border border-brand-outline bg-white p-3 sm:min-h-25.5 sm:flex-row sm:items-center sm:gap-3 sm:p-2.5 sm:pr-3",
+        CLICKABLE_CARD,
         event.cancelled && "bg-brand-surface"
       )}
     >
@@ -178,7 +184,7 @@ function EventCard({ event }: { event: DashboardWeekEvent }) {
         )}
       </span>
 
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <span className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
         <span
           className={cn(
             "text-base leading-snug font-semibold text-foreground sm:truncate",
@@ -208,7 +214,13 @@ function EventCard({ event }: { event: DashboardWeekEvent }) {
         {statuses.length > 0 && (
           <span className="flex flex-wrap gap-1.5 pt-0.5">
             {statuses.map((status) => (
-              <StatusPill key={status} status={status} />
+              <StatusPill
+                key={status}
+                tone={STATUS_STYLES[status].tone}
+                icon={STATUS_STYLES[status].icon}
+              >
+                {STATUS_STYLES[status].label}
+              </StatusPill>
             ))}
           </span>
         )}
@@ -216,20 +228,5 @@ function EventCard({ event }: { event: DashboardWeekEvent }) {
 
       <span className="hidden sm:block">{chevron}</span>
     </Link>
-  )
-}
-
-function StatusPill({ status }: { status: keyof typeof STATUS_STYLES }) {
-  const style = STATUS_STYLES[status]
-  return (
-    <span
-      className={cn(
-        "inline-flex h-6 items-center gap-1 rounded-full px-2 text-sm font-semibold ring-1",
-        style.className
-      )}
-    >
-      <Icon icon={style.icon} className="size-4 shrink-0" aria-hidden />
-      {style.label}
-    </span>
   )
 }

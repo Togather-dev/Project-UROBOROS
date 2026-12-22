@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react"
+import { useMemo, useState, type ComponentProps, type ReactNode } from "react"
 
 import { UserAvatar } from "@/components/common/UserAvatar"
 import { Button } from "@/components/ui/button"
@@ -33,6 +33,8 @@ interface PeoplePickerDialogProps {
   isPending: boolean
   /** Save the picks; close the dialog from the mutation's success. */
   onConfirm: (ids: string[]) => void
+  /** Where focus goes on close, when the opener may be gone by then. */
+  finalFocus?: ComponentProps<typeof DialogContent>["finalFocus"]
 }
 
 /**
@@ -44,11 +46,15 @@ export function PeoplePickerDialog({
   onOpenChange,
   title,
   description,
+  finalFocus,
   ...pickerProps
 }: PeoplePickerDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="h-[min(38rem,90dvh)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 p-0 text-primary sm:max-w-lg">
+      <DialogContent
+        finalFocus={finalFocus}
+        className="h-[min(38rem,90dvh)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 p-0 text-primary sm:max-w-lg"
+      >
         <DialogHeader className="gap-0.5 border-b px-4 py-5 sm:px-6">
           <DialogTitle className="text-xl font-bold text-primary">
             {title}
@@ -73,7 +79,7 @@ function PickerBody({
   onConfirm,
 }: Omit<
   PeoplePickerDialogProps,
-  "open" | "onOpenChange" | "title" | "description"
+  "open" | "onOpenChange" | "title" | "description" | "finalFocus"
 >) {
   const { user } = useAuth()
   const [selected, setSelected] = useState<string[]>([])

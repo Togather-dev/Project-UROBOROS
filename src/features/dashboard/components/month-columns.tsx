@@ -164,8 +164,6 @@ export function MonthColumns({ months, highlight }: MonthColumnsProps) {
 
 /** The chart's figures as a table, for reading exact values. */
 export function MonthTable({ months }: { months: DashboardMonth[] }) {
-  const lastIndex = months.length - 1
-
   return (
     <Table>
       <TableHeader>
@@ -179,15 +177,9 @@ export function MonthTable({ months }: { months: DashboardMonth[] }) {
       <TableBody>
         {[...months].reverse().map((month) => {
           const rate = showUpRate(month.present, month.registered)
-          const isCurrent = months.indexOf(month) === lastIndex
           return (
             <TableRow key={month.month}>
-              <TableCell>
-                {longMonth(month.month)}
-                {isCurrent && (
-                  <span className="text-muted-foreground"> (so far)</span>
-                )}
-              </TableCell>
+              <TableCell>{longMonth(month.month)}</TableCell>
               <TableCell className="text-right tabular-nums">
                 {month.registered}
               </TableCell>

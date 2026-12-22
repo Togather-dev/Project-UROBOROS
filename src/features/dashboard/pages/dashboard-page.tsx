@@ -50,7 +50,7 @@ const SECTION_IDS = {
 /**
  * The leaders' dashboard, for holders of `dashboard.view` (Admins and
  * Coordinators by default). Under the parish banner it answers, top to
- * bottom: what's on this week and is it ready, what's waiting for me, what's
+ * bottom: what's on this week and is it ready, what's there to do, what's
  * new since yesterday, then the attendance trend. Everyone else goes to
  * Announcements.
  */
